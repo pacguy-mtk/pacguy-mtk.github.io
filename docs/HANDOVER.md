@@ -1,6 +1,14 @@
 # Handover for the next AI agent
 
-Updated 2026-11-28. The owner is not an engineer: explain changes in plain words and say how to check them.
+Updated 2026-12-03. The owner is not an engineer: explain changes in plain words and say how to check them.
+
+## Current task: Tarot v0.9.5 beta
+- Added `tarot/table3d.html`, the Oracle bridge, access styling, and `docs/tarot3d.md` on local branch `codex/tarot-v095`.
+- Linked the existing Tarot app to the 3D table, updated Tarot's release notes, and added the feature to the current site What's new entry. README now describes this as a game-making training project.
+- `assets-lite/` was not copied; the new page uses the existing card art.
+- `node --check` passed for the edited JavaScript files; `git diff --check` passed.
+- Browser checks are still required. The local Python server could not be reached: the browser timed out and a direct request was denied by sandbox socket permissions. The page behavior and console have not been verified.
+- Before pushing this branch, serve locally and check `tarot/table3d.html`, `tarot/index.html`, `room.html?mode=room`, and `index.html?mode=classic`; then run `node --check` on the edited JS files. Push only after those checks pass.
 
 ## Status (v2.2.1 & Tarot v0.9.4)
 - **What's new:** `whats-new.patch` has been applied and merged. A `v2.2 What's new` button sits beside the ZJ logo in `room.html`, showing updates from v2.2.1 down to v1.0.

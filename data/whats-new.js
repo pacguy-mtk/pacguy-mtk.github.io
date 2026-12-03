@@ -3,12 +3,13 @@
    Tags: new, visual, upgrade, fix. "image" is optional (a screenshot in version/). */
 window.WHATS_NEW = [
   {
-    version: '2.2.1', title: 'Performance & voice optimization', date: 'Nov 28, 2026',
+    version: '2.2.1', title: 'Performance & voice optimization', date: 'Nov 28 – Dec 3, 2026',
     summary: 'Voice synthesis optimization, tarot audio fixes, and What\'s new window.',
     items: [
       ['upgrade', 'Optimized voice pipeline & audio playback reliability'],
       ['fix', 'Tarot voice reading now works'],
-      ['new', 'This What\'s new list added beside the logo']
+      ['new', 'This What\'s new list added beside the logo'],
+      ['new', 'Tarot now has a 3D candlelit table (Tarot v0.9.5 beta)']
     ]
   },
   {
