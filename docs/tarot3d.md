@@ -29,6 +29,7 @@ Tarot v0.9.5 beta, Dec 3, 2026, "3D tarot table":
 - New: draw and turn three cards on a candlelit 3D table. After the third card, choose who reads it: house Oracle, your own key, or a basic reading.
 - Visual: softer plum colours, gold buttons, a pearl Draw button that glows on hover; Minor Arcana show classic suit symbols.
 - Upgrades: smoother shuffle/draw/flip animation, gentle text fade-in; layout tuned for phone and desktop.
+- Graphics: Light (default) or Full switch.
 Rule: no technical or provider names in What's new (say "your own key", not the company's API name).
 
 ## 3. Files in this update (all new, nothing existing is edited except via the patch)
@@ -36,6 +37,15 @@ Rule: no technical or provider names in What's new (say "your own key", not the 
 - `tarot/oracle-bridge.js`: the ONLY file that talks to `window.Backend`. Sets `window.TAROT3D_ORACLE`.
 - `tarot/table3d-access.css`: plum skin for the existing `#access-modal` (copied `.access-*` rules).
 - `tarot/assets-lite/`: optional 640 px card faces (1.1 MB vs 2.3 MB).
+
+## 3b. Graphics: Light (default) / Full
+A header pill "Graphics: Light | Full" (saved in `localStorage` key `tt_gfx`). It exists because the scene used a lot of GPU.
+- **Light (default):** pixel ratio 1, no real-time shadows (the candle shadow costs 6 extra renders per frame), cheap soft blob
+  shadows under cards, 80 dust motes, drawing capped at about 30 frames per second.
+- **Full:** pixel ratio up to 2, real candle shadows, 220 motes, uncapped frame rate.
+- Code: `GFX` object and `applyGfx()` near the bottom of `table3d.html`; blob shadows are updated in `frame()`.
+- Do not make Full the default. If you add heavy effects later, gate them behind `GFX.light` too.
+- Measured only in headless software rendering (relative cost), not on a real GPU. Ask the owner how it feels on their machine.
 
 ## 4. Rules so updates never break functions (the contract)
 The 3D page reuses these files. **Do not rename, move or change the shape of anything below** without updating the bridge:
@@ -61,6 +71,7 @@ Agent rules:
 - No new console errors on either page; `node --check` on edited `.js`.
 - `Backend.setMode('local')`: pill reads "Basic readings". Draw 3 cards, turn each, press "Read the cards": a reading shows.
 - `Backend.setMode(null)` then "Read the cards": the Oracle chooser opens and the reading continues after a choice.
+- Graphics pill toggles Light/Full, remembers the choice after reload, and Light is the default on a fresh browser.
 - Pearl "Draw a card" button: colour grows from the cursor on hover. Gold buttons use a radial gradient (pale centre, darker ring).
 - Phone (portrait and landscape) and desktop: no clipped cards, third card not hidden behind the reading panel.
 - Old app `tarot/index.html` still plays voices and sounds exactly as before.

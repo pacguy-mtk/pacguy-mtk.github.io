@@ -5,10 +5,15 @@ Updated 2026-12-03. The owner is not an engineer: explain changes in plain words
 ## Current task: Tarot v0.9.5 beta
 - Added `tarot/table3d.html`, the Oracle bridge, access styling, and `docs/tarot3d.md` on local branch `codex/tarot-v095`.
 - Linked the existing Tarot app to the 3D table, updated Tarot's release notes, and added the feature to the current site What's new entry. README now describes this as a game-making training project.
-- `assets-lite/` was not copied; the new page uses the existing card art.
-- `node --check` passed for the edited JavaScript files; `git diff --check` passed.
-- Browser checks are still required. The local Python server could not be reached: the browser timed out and a direct request was denied by sandbox socket permissions. The page behavior and console have not been verified.
+- Updated the table from the supplied v0.9.5 package with the Graphics Light/Full control; Light remains the default. Included the optional `tarot/assets-lite/` card images. The table still loads the existing `tarot/assets/` artwork.
+- `node --check` passed for the Tarot and site What's new scripts; `git diff --check` passed.
+- Served locally and checked in headless Chrome: the 3D page loaded, Light/Full toggled, a three-card basic reading displayed, and the Oracle chooser opened. The old Tarot page showed `v0.9.5 beta`; room and classic pages loaded. Browser logs showed existing missing-file errors (`css/fa-subset.css`, `/images/gallery`) plus a local-only missing `favicon.ico`; no Tarot feature errors appeared.
+- `git fetch origin main` passed. The release is still local on `codex/tarot-v095`; commit the package update and complete the push to `main`.
+- The Graphics Light/Full package update and `tarot/assets-lite/` are still uncommitted worktree changes.
 - Before pushing this branch, serve locally and check `tarot/table3d.html`, `tarot/index.html`, `room.html?mode=room`, and `index.html?mode=classic`; then run `node --check` on the edited JS files. Push only after those checks pass.
+
+## Video waiting for post
+- `update to post folder/202612030636(1).webm` is the untouched original (28.8 MB). A lossless VP9 re-encode grew past 100 MB before it was stopped, so no under-20-MB lossless copy was made. Keep the name unmarked until the requested Git push succeeds.
 
 ## Status (v2.2.1 & Tarot v0.9.4)
 - **What's new:** `whats-new.patch` has been applied and merged. A `v2.2 What's new` button sits beside the ZJ logo in `room.html`, showing updates from v2.2.1 down to v1.0.

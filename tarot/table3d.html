@@ -31,6 +31,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-siz
 .top-r{position:absolute;top:10px;right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px;align-items:center}
 .pill{display:inline-flex;align-items:center;gap:8px;font:700 15px var(--font-body);color:var(--gold1);background:rgba(26,16,58,.82);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4);transition:transform .15s,border-color .15s}
 .pill:hover{transform:translateY(-1px);border-color:var(--gold1)}
+.pill b{color:#fff4d8;font-weight:800}
 .pill svg{width:18px;height:18px;fill:var(--gold1)}
 .pill.on svg.mute{display:none}
 button{font:inherit;color:inherit}
@@ -139,7 +140,8 @@ textarea::placeholder{color:#8b7eb0}
   .over{font-size:16px}.modal{padding:22px 18px 20px}.modal h3{font-size:32px}
   #hint{font-size:16px}.btn{padding:12px 18px;font-size:13px}
   .brand{font-size:22px}
-  .pill{padding:8px 12px;font-size:13px}
+  .pill{padding:7px 11px;font-size:12.5px}
+  .top-r{top:46px;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));gap:6px;flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
@@ -149,6 +151,7 @@ textarea::placeholder{color:#8b7eb0}
   <div class="brand">Tarot Divination</div>
   <div class="top-r">
     <button id="access-badge" class="pill" type="button" title="Oracle access settings"><span id="access-badge-text">Choose your Oracle</span><span id="access-badge-icon" hidden></span></button>
+    <button id="gfx" class="pill" type="button" aria-label="Graphics quality" title="Light uses less of your graphics card"><span id="gfxTxt">Graphics: <b>Light</b></span></button>
     <button id="snd" class="pill" type="button" aria-pressed="true" aria-label="Sound"><span id="sndTxt">Sound on</span></button>
   </div>
   <div id="info" class="panel" role="status" aria-live="polite">
@@ -509,6 +512,8 @@ const backMat=new THREE.MeshStandardMaterial({map:drawBack(),roughness:.6,metaln
 const edgeMat=new THREE.MeshStandardMaterial({color:0xe6d4a0,roughness:.7,metalness:.1});
 const loader=new THREE.TextureLoader();
 
+const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,10,64,64,62);r.addColorStop(0,'rgba(0,0,0,.85)');r.addColorStop(.55,'rgba(0,0,0,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);return t;})();
+const blobGeo=new THREE.PlaneGeometry(CW*1.45,CH*1.3);
 function makeCard(d){
   const outer=new THREE.Group(),inner=new THREE.Group();outer.add(inner);
   const faceMat=new THREE.MeshStandardMaterial({color:0x1a1c30,roughness:.5,metalness:.04,emissive:0xffffff,emissiveIntensity:0});
@@ -517,7 +522,8 @@ function makeCard(d){
   const back=new THREE.Mesh(backGeo,backMat);back.position.y=-CT/2-.0007;
   [body,front,back].forEach(m=>{m.castShadow=true;m.receiveShadow=true;inner.add(m);});
   inner.rotation.z=Math.PI;outer.visible=false;scene.add(outer);
-  const c={d,id:d.id,outer,inner,faceMat,meshes:[body,front,back],rev:false,state:'deck',slot:-1,hov:0,base:new V3(),jit:new V3((Math.random()-.5)*.05,0,(Math.random()-.5)*.05),jr:(Math.random()-.5)*.07,seen:false,anim:false,texP:null};
+  const blob=new THREE.Mesh(blobGeo,new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,opacity:0}));blob.rotation.x=-Math.PI/2;blob.position.y=.003;blob.visible=false;blob.renderOrder=1;scene.add(blob);
+  const c={d,id:d.id,blob,outer,inner,faceMat,meshes:[body,front,back],rev:false,state:'deck',slot:-1,hov:0,base:new V3(),jit:new V3((Math.random()-.5)*.05,0,(Math.random()-.5)*.05),jr:(Math.random()-.5)*.07,seen:false,anim:false,texP:null};
   c.meshes.forEach(m=>m.userData.card=c);
   return c;
 }
@@ -862,8 +868,10 @@ function updateCamera(){
   camera.position.set(tg.x+Math.sin(yaw)*Math.cos(p)*d,tg.y+Math.sin(p)*d,tg.z+Math.cos(yaw)*Math.cos(p)*d);
   camera.lookAt(tg);
 }
-let last=performance.now();
+let last=performance.now(),lastDraw=0;
 function frame(now){
+  if(GFX.light&&now-lastDraw<30){requestAnimationFrame(frame);return;}
+  lastDraw=now;
   const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
   stepTweens(now);
   candles.forEach(c=>{
@@ -884,15 +892,34 @@ function frame(now){
     if(c.hov>.01)keepAboveTable(c);
   });
   markers.forEach((m,i)=>{if(i===drawn.length&&!busy&&!waiting&&drawn.length<3&&!modalOpen){m.material.opacity=.55+.3*Math.sin(t*2.4);}});
+  if(GFX.light){const lowest=deck.length?deck[Math.max(0,deck.length-VIS)]:null;
+    for(let i=0;i<cards.length;i++){const c=cards[i];const on=c.outer.visible&&(c.state!=='deck'||c===lowest||c.anim);
+      if(on){const h=Math.max(0,c.outer.position.y);c.blob.visible=true;c.blob.position.set(c.outer.position.x+.05+h*.12,.003,c.outer.position.z-.04-h*.1);c.blob.rotation.z=-c.outer.rotation.y;c.blob.material.opacity=Math.max(.12,.55-h*.3);}
+      else c.blob.visible=false;}}
   updateCamera();
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
 
-resize();restack();refreshUI();
+/* ---------- graphics quality: Light (default) or Full ---------- */
+const GFX={light:true};
+try{GFX.light=localStorage.getItem('tt_gfx')!=='full';}catch(e){}
+function applyGfx(){
+  const full=!GFX.light;
+  renderer.setPixelRatio(full?Math.min(window.devicePixelRatio||1,2):1);
+  renderer.shadowMap.enabled=full;
+  candles.forEach((c,i)=>{if(i===1)c.light.castShadow=full;});
+  scene.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);}});
+  moteGeo.setDrawRange(0,full?MOTES:80);
+  cards.forEach(c=>{if(full){c.blob.visible=false;}});
+  $('gfxTxt').innerHTML='Graphics: <b>'+(full?'Full':'Light')+'</b>';
+  resize();
+}
+$('gfx').onclick=()=>{GFX.light=!GFX.light;try{localStorage.setItem('tt_gfx',GFX.light?'light':'full');}catch(e){}applyGfx();toast(GFX.light?'Light graphics: easier on your graphics card':'Full graphics: shadows and sharper detail');};
+applyGfx();restack();refreshUI();
 requestAnimationFrame(frame);
 setTimeout(()=>{$('loadnote').classList.add('off');setTimeout(openIntent,500);},450);
-window.__tarot={drawCard,reveal,cont,newReading,readCards,closeIntent,openIntent,openOracle,get deck(){return deck;},get drawn(){return drawn;},cards,
+window.__tarot={GFX,applyGfx,drawCard,reveal,cont,newReading,readCards,closeIntent,openIntent,openOracle,get deck(){return deck;},get drawn(){return drawn;},cards,
   screenOf(c){const v=c.outer.position.clone().project(camera);const r=renderer.domElement.getBoundingClientRect();return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height};}};
 })();
 </script>
