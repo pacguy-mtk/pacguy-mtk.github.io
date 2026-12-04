@@ -1,162 +1,215 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tarot Divination (beta)</title>
-  <meta name="description" content="A visual-first, cinematic single-player tarot reading web application with 3D card flips and live LLM oracle narration.">
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>Tarot Divination</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Gaegu:wght@400;700&family=Nunito:ital,wght@0,400;0,600;0,800;1,400;1,600&display=swap">
+<link rel="stylesheet" href="table3d-access.css">
+<style>
+/* Layout: one full-bleed 3D table. Gaegu handwriting for titles, Nunito for reading text, gold pill buttons and rounded plum panels so the UI matches the chibi card art. */
+:root{
+  --bg:#0f0a22;
+  --ink:#f6ecd6;
+  --mauve:#b9a9dc;
+  --rose:#f4b7d4;
+  --gold1:#f7d27a;
+  --gold2:#e08f1f;
+  --line:rgba(247,210,122,.32);
+  --panel:linear-gradient(180deg,rgba(44,28,86,.94),rgba(22,13,50,.95));
+  --font-display:'Gaegu','Comic Sans MS',cursive;
+  --font-body:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-card:'Cinzel',Georgia,serif;
+  --header-height:56px;--cyan-neon:#9ee7ff;--text-main:var(--ink);--text-muted:var(--mauve);--slate-border:rgba(185,169,220,.3);--danger:#f87171;--gold-light:var(--gold1);--font-tech:var(--font-body);--font-title:var(--font-display);
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;overflow:hidden}
+#app{position:relative;height:100%;overflow:hidden;background:var(--bg);touch-action:manipulation}
+#app canvas{display:block;width:100%;height:100%;outline:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 52%,rgba(6,3,18,.7) 100%)}
+.brand{position:absolute;top:12px;left:max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:8px;font:700 32px/1 var(--font-display);color:var(--gold1);text-shadow:0 2px 10px #000;pointer-events:none;animation:ls 1.4s .2s both cubic-bezier(.2,.8,.2,1)}
+@keyframes ls{from{letter-spacing:.35em;opacity:0}to{letter-spacing:.02em;opacity:1}}
+.top-r{position:absolute;top:10px;right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;font:700 15px var(--font-body);color:var(--gold1);background:rgba(26,16,58,.82);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4);transition:transform .15s,border-color .15s}
+.pill:hover{transform:translateY(-1px);border-color:var(--gold1)}
+.pill b{color:#fff4d8;font-weight:800}
+.pill svg{width:18px;height:18px;fill:var(--gold1)}
+.pill.on svg.mute{display:none}
+button{font:inherit;color:inherit}
+.btn{position:relative;overflow:hidden;font:800 14px var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:#2b1405;background:radial-gradient(ellipse 85% 130% at 50% 38%,#f1d890 0%,#e8bf62 36%,#d99a35 72%,#b8731a 100%);border:0;border-radius:999px;padding:14px 26px;cursor:pointer;box-shadow:0 6px 22px rgba(224,143,31,.38),inset 0 0 0 2px rgba(142,78,10,.42),inset 0 -5px 9px rgba(150,80,10,.28),inset 0 3px 5px rgba(255,255,255,.2);transition:transform .15s,box-shadow .2s,filter .2s}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.3),transparent);transform:skewX(-20deg);transition:left .6s}
+.btn:hover::after{left:130%}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 10px 28px rgba(224,143,31,.5),inset 0 0 0 2px rgba(142,78,10,.42),inset 0 -5px 9px rgba(150,80,10,.28),inset 0 3px 5px rgba(255,255,255,.2)}
+.btn:active{transform:translateY(1px) scale(.97)}
+.btn.ghost{color:var(--gold1);background:rgba(30,19,64,.7);border:1px solid var(--line);box-shadow:none;filter:none}
+.btn.ghost:hover{border-color:var(--gold1);box-shadow:0 0 18px rgba(247,210,122,.2)}
+.btn:disabled{opacity:.38;cursor:default;transform:none;box-shadow:none;filter:saturate(.5)}
+.btn:focus-visible,.pill:focus-visible,.chip:focus-visible,textarea:focus-visible{outline:2px solid var(--gold1);outline-offset:3px}
+#dock{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 max(16px,env(safe-area-inset-left,0px)) 20px;pointer-events:none;transition:opacity .3s,transform .4s}
+#dock>*{pointer-events:auto}
+.rv #dock,.md #dock{opacity:0;transform:translateY(16px);pointer-events:none}.rv #dock>*,.md #dock>*{pointer-events:none}
+#hint{min-height:1.5em;text-align:center;font:italic 600 18px/1.3 var(--font-body);color:var(--ink);text-shadow:0 2px 12px #000,0 0 3px #000;animation:up .5s both}
+#hint b{font:700 28px var(--font-display);font-style:normal;color:var(--gold1);margin-right:6px;letter-spacing:.02em}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 26px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.cap{font:800 11px var(--font-body);letter-spacing:.24em;text-transform:uppercase;color:var(--rose)}
+/* Pearl surface (Draw button only): nacre base, colour blooms outward from the pointer on hover */
+@property --r{syntax:'<length>';inherits:true;initial-value:0px}
+.btn.pearl{--mx:50%;--my:50%;--r:0px;color:#3b2250;text-shadow:0 1px 0 rgba(255,255,255,.7);isolation:isolate;
+  background:radial-gradient(ellipse 90% 120% at 32% 22%,#ffffff 0%,#fbf4ee 30%,#efe3ea 62%,#d9cfe0 100%);
+  box-shadow:0 8px 26px rgba(255,235,250,.28),0 2px 0 rgba(120,100,150,.35),inset 0 0 0 1.5px rgba(150,128,176,.5),inset 0 7px 12px rgba(255,255,255,.95),inset 0 -9px 16px rgba(160,140,190,.38)}
+.btn.pearl::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(circle var(--r) at var(--mx) var(--my),#fff3c6 0%,#ffd1e4 24%,#cfc1f7 48%,#a9ddf3 72%,rgba(169,221,243,0) 100%);
+  transition:--r .9s cubic-bezier(.2,.8,.2,1)}
+.btn.pearl::after{z-index:1}
+.btn.pearl:hover{filter:none;--r:230px;box-shadow:0 10px 32px rgba(255,200,240,.42),0 2px 0 rgba(120,100,150,.35),inset 0 0 0 1.5px rgba(150,128,176,.55),inset 0 7px 12px rgba(255,255,255,.95),inset 0 -9px 16px rgba(160,140,190,.38)}
+.btn.pearl:disabled{--r:0px}
+/* reveal panel */
+#info{position:absolute;right:max(16px,3.5vw);top:50%;width:min(390px,36vw);padding:24px 26px 22px;opacity:0;transform:translate(40px,-50%) scale(.96);filter:blur(6px);pointer-events:none;transition:opacity .5s,transform .6s cubic-bezier(.2,.9,.25,1.2),filter .5s}
+#info.on{opacity:1;transform:translate(0,-50%) scale(1);filter:none;pointer-events:auto}
+#info h2{margin:6px 0 0;font:700 40px/1.02 var(--font-display);color:var(--gold1);text-wrap:balance}
+#info .meta{margin:4px 0 14px;font:italic 600 16px var(--font-body);color:var(--mauve)}
+#info .tag{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;font:800 11px var(--font-body);font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:#2b1405;background:var(--gold1)}
+#info .tag.r{background:var(--rose)}
+#iText{margin:0 0 18px;font:600 19px/1.45 var(--font-body);min-height:4.4em;color:#f4e9d0}
+#iText.typing::after{content:"";display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.15em;background:var(--gold1);animation:blink .7s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+#info .btn{opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s,box-shadow .2s}
+#info.done .btn{opacity:1;transform:none}
+#info>*{opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s}
+#info.on>*{opacity:1;transform:none}
+#info.on>:nth-child(2){transition-delay:.08s}#info.on>:nth-child(3){transition-delay:.16s}#info.on>:nth-child(4){transition-delay:.24s}
+#info.on .btn{transition-delay:0s}
+/* modals */
+.scrim{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(8,4,22,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:5}
+.scrim.on{display:flex;animation:fade .35s both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{width:min(500px,100%);max-height:100%;overflow:auto;padding:30px 28px 26px;text-align:center;animation:pop .55s cubic-bezier(.2,.9,.25,1.25) both}
+@keyframes pop{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
+.medal{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#5a3b86,#2a1850);border:2px solid var(--gold1);box-shadow:0 0 28px rgba(247,210,122,.25)}
+.medal svg{width:30px;height:30px;fill:var(--gold1)}
+.modal h3{margin:4px 0 6px;font:700 38px/1 var(--font-display);color:var(--gold1)}
+.modal .sub{margin:0 0 18px;color:var(--mauve);font:600 16px/1.4 var(--font-body)}
+textarea{width:100%;box-sizing:border-box;min-height:84px;resize:none;border-radius:16px;border:1px solid var(--line);background:rgba(10,6,28,.7);color:var(--ink);font:600 17px/1.4 var(--font-body);padding:14px 16px}
+textarea::placeholder{color:#8b7eb0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 20px}
+.chip{border:1px solid var(--line);background:rgba(10,6,28,.55);color:var(--mauve);border-radius:999px;padding:8px 14px;font:700 14px var(--font-body);cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--gold1);color:var(--ink)}
+.chip[aria-pressed="true"]{background:radial-gradient(ellipse 85% 130% at 50% 38%,#f1d890,#e8bf62 40%,#d99a35 78%,#b8731a);color:#2b1405;border-color:rgba(142,78,10,.5)}
+.opt{box-sizing:border-box;display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(10,6,28,.55);cursor:pointer;transition:border-color .15s,transform .15s}
+.opt:hover:not(:disabled){border-color:var(--gold1);transform:translateY(-1px)}
+.opt:disabled{opacity:.5;cursor:default}
+.opt b{display:block;font:700 22px var(--font-display);color:var(--gold1)}
+.opt span{font:600 14px/1.35 var(--font-body);color:var(--mauve)}
+.opt em{float:right;font:800 10px var(--font-body);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#2b1405;background:var(--rose);border-radius:999px;padding:3px 9px}
+.keyrow{display:flex;gap:8px;margin-top:8px}.keyrow input{flex:1;min-width:0;border-radius:999px;border:1px solid var(--line);background:rgba(10,6,28,.7);color:var(--ink);padding:10px 14px;font:600 14px var(--font-body)}
+/* reading panel */
+.over{max-width:62ch;margin:0 auto;padding:6px 10px;text-align:left;font:italic 600 21px/1.62 var(--font-body);color:#f7ecd2;min-height:5em}
+.t{opacity:0;transition:opacity .55s ease}.t.on{opacity:1}.inst .t{transition:none}
+#reading{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 45%,rgba(30,16,66,.84),rgba(7,3,18,.94));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s;outline:none;cursor:pointer}
+#reading.on{opacity:1;visibility:visible;transition:opacity .7s}
+.rin{width:min(720px,100%);max-height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;transform:translateY(14px);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+#reading.on .rin{transform:none}
+#rTitle{font:700 52px/1 var(--font-display);color:var(--gold1);text-shadow:0 2px 18px rgba(247,210,122,.35)}
+#rCards{display:flex;gap:8px 10px;flex-wrap:wrap;justify-content:center;margin:12px 0 2px;font:700 13px var(--font-body);color:var(--mauve)}
+#rCards span{padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(10,6,28,.55)}#rCards b{color:var(--gold1);font-weight:800}
+.orn{display:flex;align-items:center;gap:12px;margin:10px 0 10px;color:var(--gold1)}.orn span{width:90px;height:1px;background:linear-gradient(90deg,transparent,var(--gold1))}.orn span:last-child{transform:scaleX(-1)}
+#rScroll{width:100%;overflow:auto;min-height:0;flex:1 1 auto;padding:2px 4px}
+#rNote{min-height:1.2em;margin:10px 0 0;text-align:center}
+#rHint{opacity:0;margin-top:10px;font:800 12px var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--rose);transition:opacity .7s}#rHint.show{opacity:1}
+.version-tag{pointer-events:auto;cursor:pointer;position:relative;top:-8px;padding:2px 9px;border:1px solid rgba(247,210,122,.55);border-radius:999px;background:rgba(247,210,122,.1);color:var(--gold1);font:800 10px/1.4 var(--font-body);letter-spacing:.1em;text-transform:uppercase;transition:background-color .2s,box-shadow .2s,transform .2s}
+.version-tag:hover,.version-tag:focus-visible{background:rgba(247,210,122,.22);box-shadow:0 0 14px rgba(247,210,122,.35);outline:none;transform:translateY(-1px)}
+.version-tag.is-new::after{content:"";position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.langrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 2px 0;font:700 14px var(--font-body);color:var(--mauve)}
+.langrow select{flex:0 1 220px;min-width:0;border-radius:999px;border:1px solid var(--line);background:rgba(10,6,28,.7);color:var(--ink);padding:9px 14px;font:700 14px var(--font-body)}
+#askInput{width:100%;box-sizing:border-box;border-radius:999px;border:1px solid var(--line);background:rgba(10,6,28,.7);color:var(--ink);padding:12px 16px;font:600 15px var(--font-body)}
+#askInput::placeholder{color:#8b7eb0}
+.askact{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.askact .btn{padding:12px 20px;font-size:13px}#askCount{margin-right:auto;font:700 12px var(--font-body);color:var(--mauve)}
+.chip .ic{margin-right:6px}
+.btn:disabled{opacity:.5;cursor:default;filter:grayscale(.35)}
+.askhint{min-height:2.6em;margin:0 0 10px;color:var(--mauve);font:italic 600 14px/1.35 var(--font-body)}
+.over p{margin:0 0 10px}.over p:last-child{margin:0}
+.think{display:flex;gap:7px;align-items:center;color:var(--mauve);font:italic 600 17px var(--font-body)}
+.think i{width:9px;height:9px;border-radius:50%;background:var(--gold1);animation:bob 1s infinite}
+.think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-7px);opacity:1}}
+.note{margin:0 0 12px;font:600 13px/1.35 var(--font-body);color:var(--rose)}
+#toast{position:absolute;left:50%;top:70px;transform:translate(-50%,-20px);padding:9px 18px;border-radius:999px;background:rgba(26,16,58,.92);border:1px solid var(--line);color:var(--gold1);font:700 14px var(--font-body);opacity:0;pointer-events:none;transition:all .4s;z-index:8}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#loadnote{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 34px var(--font-display);color:var(--gold1);background:var(--bg);transition:opacity .9s;pointer-events:none;z-index:9}
+#loadnote.off{opacity:0}
+@media (max-width:760px),(max-aspect-ratio:4/5){
+  #info{right:max(14px,env(safe-area-inset-right,0px));left:max(14px,env(safe-area-inset-left,0px));top:auto;bottom:12px;width:auto;transform:translateY(40px) scale(.97);padding:16px 18px}
+  #info.on{transform:none}
+  #info h2{font-size:32px}#iText{font-size:17px;min-height:0;margin-bottom:12px}
+  #rTitle{font-size:38px}.orn span{width:56px}
+  .over{font-size:17px}.modal{padding:22px 18px 20px}.modal h3{font-size:32px}
+  #hint{font-size:16px}.btn{padding:12px 18px;font-size:13px}
+  .brand{font-size:22px}
+  .pill{padding:7px 11px;font-size:12.5px}
+  .top-r{top:46px;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));gap:6px;flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
 
-  <!-- Fonts: loaded without blocking first paint (the old CSS @import chained behind the stylesheet) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" media="print" onload="this.media='all'"
-        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;600;700&display=swap">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;600;700&display=swap"></noscript>
-
-  <link rel="stylesheet" href="mystic-theme.css">
-</head>
-<body>
-
-  <div class="app-viewport">
-
-    <!-- ===================================================================
-         Top Navigation Header
-         (the debug menu button is injected here by debug-menu.js)
-         =================================================================== -->
-    <header class="top-header">
-      <div class="brand-container">
-        <img id="header-icon" class="brand-icon" src="assets/icon-tarot.svg" alt="" width="28" height="28"
-             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-        <div class="brand-icon" style="display:none;">🔮</div>
-        <h1 class="brand-title">Tarot Divination<button class="version-tag" id="version-tag" type="button" aria-haspopup="dialog" title="What's new">v0.9.5 beta</button></h1>
-      </div>
-
-      <div id="header-controls" class="header-controls">
-        <a class="chance-badge" href="table3d.html" title="Open the 3D candlelit table">3D table</a>
-        <button id="access-badge" class="chance-badge" type="button" title="Oracle access settings">
-          <span id="access-badge-icon" aria-hidden="true">♦</span>
-          <span id="access-badge-text">Choose your Oracle</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- ===================================================================
-         Main Split View: Game Stage & Oracle Dialogue Desk
-         =================================================================== -->
-    <main class="main-layout">
-
-      <!-- Left Column: Interactive Altar & Game Stage -->
-      <section id="game-stage-container" class="game-stage-container">
-
-        <!-- Deck Reservoir -->
-        <div class="deck-reservoir-section">
-          <div id="deck-section-title" class="deck-section-title">DRAW 3 CARDS</div>
-          <div id="deck-reservoir-grid" class="deck-reservoir-grid">
-            <!-- Rendered dynamically by mystic-controller.js -->
-          </div>
-        </div>
-
-        <!-- Center Playground (Stage Focus) -->
-        <div id="playground-stage" class="playground-stage">
-          <div class="playground-aura-ring"></div>
-
-          <!-- Local Instant Description Bubble ($0 API Cost) -->
-          <div id="card-desc-bubble" class="card-desc-bubble">
-            <div id="bubble-card-name" class="bubble-card-name">The Magician</div>
-            <div id="bubble-orientation" class="bubble-orientation">Upright</div>
-            <div id="bubble-meaning" class="bubble-meaning">"Manifestation, willpower, mastery."</div>
-          </div>
-        </div>
-
-        <!-- Timeline Dock (Past, Present, Future) -->
-        <div class="timeline-dock-section">
-          <div class="dock-slots-container">
-
-            <div id="slot-past" class="dock-slot" data-label="Past">
-              <div class="slot-label">Past</div>
-            </div>
-
-            <div id="slot-present" class="dock-slot" data-label="Present">
-              <div class="slot-label">Present</div>
-            </div>
-
-            <div id="slot-future" class="dock-slot" data-label="Future">
-              <div class="slot-label">Future</div>
-            </div>
-
-          </div>
-        </div>
-
-      </section>
-
-      <!-- Right Column: Oracle Dialogue Desk (Visual Novel Side Panel) -->
-      <aside class="oracle-sidebar">
-
-        <div class="oracle-header">
-          <img id="oracle-icon" class="oracle-avatar" src="assets/icon-oracle.svg" alt="" width="38" height="38"
-               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-          <div class="oracle-avatar" style="display:none;">👁️</div>
-          <div class="oracle-speaker-info">
-            <div class="oracle-name">The Oracle</div>
-            <div class="oracle-status">
-              <span class="status-dot"></span> Divination Matrix Active
-            </div>
-          </div>
-        </div>
-
-        <!-- Visual Novel Dialogue Window -->
-        <div class="dialogue-box-container" title="Click to skip the typing">
-          <div id="dialogue-text" class="dialogue-text" aria-live="polite">
-            Welcome Seeker. Draw three cards to reveal your Past, Present, and Future timeline.
-          </div>
-
-          <div id="dialogue-loading-spinner" class="dialogue-loading-spinner" style="display: none;">
-            <div class="spinner-icon"></div>
-            <span>The Oracle is weaving your timeline...</span>
-          </div>
-        </div>
-
-        <!-- 3-Card Reveal Status -->
-        <div class="reveal-status-section">
-          <div class="reveal-status-title">Card Reveal Status</div>
-          <div id="reveal-status-list" class="reveal-status-list">
-            <div class="reveal-status-item">
-              <span class="reveal-label">1st Card:</span>
-              <span id="reveal-1-status" class="reveal-value">Awaiting...</span>
-              <span id="reveal-1-state" class="reveal-state">Unknown</span>
-            </div>
-            <div class="reveal-status-item">
-              <span class="reveal-label">2nd Card:</span>
-              <span id="reveal-2-status" class="reveal-value">Awaiting...</span>
-              <span id="reveal-2-state" class="reveal-state">Unknown</span>
-            </div>
-            <div class="reveal-status-item">
-              <span class="reveal-label">3rd Card:</span>
-              <span id="reveal-3-status" class="reveal-value">Awaiting...</span>
-              <span id="reveal-3-state" class="reveal-state">Unknown</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Footer Action Buttons -->
-        <div class="sidebar-footer-controls">
-          <button id="reread-btn" class="footer-action-btn" hidden>
-            Read the Revelation Again
-          </button>
-          <button id="copy-revelation-btn" class="footer-action-btn">
-            Copy Current Revelation
-          </button>
-        </div>
-
-      </aside>
-
-    </main>
-
+<div id="app">
+  <div id="vig"></div>
+  <div class="brand">Tarot Divination<button id="version-tag" class="version-tag" type="button" title="What's new">v0.9.5 beta</button></div>
+  <div class="top-r" id="header-controls">
+    <button id="access-badge" class="pill" type="button" title="Oracle access settings"><span id="access-badge-text">Choose your Oracle</span><span id="access-badge-icon" hidden></span></button>
+    <button id="gfx" class="pill" type="button" aria-label="Graphics quality" title="Light uses less of your graphics card"><span id="gfxTxt">Graphics: <b>Light</b></span></button>
+    <button id="snd" class="pill" type="button" aria-pressed="true" aria-label="Sound"><span id="sndTxt">Sound on</span></button>
   </div>
-
-  <!-- ===================================================================
-       Oracle Access prompt (own Google key, or skip to daily tokens)
-       =================================================================== -->
+  <div id="info" class="panel" role="status" aria-live="polite">
+    <div class="cap" id="iPos"></div>
+    <h2 id="iName"></h2>
+    <div class="meta" id="iMeta"></div>
+    <p id="iText"></p>
+    <button id="iNext" class="btn" type="button">Place it back</button>
+  </div>
+  <div id="reading" role="dialog" aria-modal="true" aria-labelledby="rTitle" tabindex="-1">
+    <div class="rin">
+      <div id="rTitle">The Oracle Speaks</div>
+      <div id="rCards"></div>
+      <div class="orn" aria-hidden="true"><span></span><i>&#10022;</i><span></span></div>
+      <div id="rScroll"><div class="over" id="rOver"></div></div>
+      <div id="rNote" class="note"></div>
+      <div id="rHint" aria-live="polite">Click to go back</div>
+    </div>
+  </div>
+  <div id="dock">
+    <div id="hint"></div>
+    <div class="row">
+      <button id="bShuffle" class="btn ghost" type="button">Shuffle</button>
+      <button id="bDraw" class="btn pearl" type="button">Draw a card</button>
+      <button id="bRead" class="btn" type="button" hidden>Read it again</button>
+      <button id="bCopy" class="btn ghost" type="button" hidden>Copy</button>
+      <button id="bNew" class="btn ghost" type="button" hidden>New reading</button>
+    </div>
+  </div>
+  <div id="ask" class="scrim" role="dialog" aria-modal="true" aria-labelledby="askT">
+    <div class="modal panel">
+      <h3 id="askT">Whisper your question</h3>
+      <p class="askhint" id="askHint">Choose the path your question follows.</p>
+      <div class="chips" id="askChips" role="radiogroup" aria-label="What is your question about?"></div>
+      <input id="askInput" type="text" autocomplete="off" spellcheck="false" placeholder="Optional: ask in your own words (any language)" aria-label="Your question">
+      <label class="langrow" for="askLang"><span>Reading language</span><select id="askLang"></select></label>
+      <div class="askact"><span id="askCount" aria-hidden="true"></span><button id="askSkip" class="btn ghost" type="button">Skip: general reading</button><button id="askGo" class="btn" type="button" disabled>Ask the Oracle</button></div>
+    </div>
+  </div>
+  <div id="oracle" class="scrim" role="dialog" aria-modal="true" aria-labelledby="orT">
+    <div class="modal panel">
+      <h3 id="orT">Choose your Oracle</h3>
+      <p class="sub">Who should read these three cards?</p>
+      <button class="opt" id="orHouse" type="button"><em id="orHouseTag">Live site only</em><b>The house Oracle</b><span>Uses the site owner's key. A few free readings a day, written by AI.</span></button>
+      <div class="opt" id="orOwn" style="cursor:default"><em id="orOwnTag">Live site only</em><b>Bring your own key - Google</b><span>Unlimited. Your key stays in this browser.</span>
+        <div class="keyrow"><input id="orKey" type="password" placeholder="Paste key" autocomplete="off" aria-label="Google API key"><button class="btn" id="orSave" type="button" style="padding:9px 16px;font-size:12px">Save</button></div></div>
+      <button class="opt" id="orLocal" type="button"><b>Basic reading</b><span>No AI. Written from the card meanings, instantly.</span></button>
+      <p class="note" id="orMsg" style="margin:6px 0 0"></p>
+    </div>
+  </div>
   <div id="access-modal" class="access-modal" hidden role="dialog" aria-modal="true" aria-labelledby="access-title">
     <div class="access-card">
       <button id="access-close-btn" class="access-close" type="button" aria-label="Close" hidden>×</button>
@@ -202,49 +255,793 @@
       </p>
     </div>
   </div>
+  <div id="toast"></div>
+  <div id="loadnote">Lighting the candles...</div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="paw" viewBox="0 0 24 24"><ellipse cx="5.5" cy="11" rx="2.3" ry="3"/><ellipse cx="9.8" cy="6.2" rx="2.3" ry="3.1"/><ellipse cx="14.2" cy="6.2" rx="2.3" ry="3.1"/><ellipse cx="18.5" cy="11" rx="2.3" ry="3"/><path d="M12 11.5c-3.4 0-6 3.2-6 5.7 0 2 1.7 2.8 3.4 2.4 1-.2 1.7-.5 2.6-.5s1.6.3 2.6.5c1.7.4 3.4-.4 3.4-2.4 0-2.5-2.6-5.7-6-5.7z"/></symbol></defs></svg>
+</div>
 
-  <!-- The Seeker's question: pops up in the middle of the screen after the first card, then withdraws -->
-  <div id="ask-overlay" class="ask-overlay" hidden>
-  <section id="ask-panel" class="ask-panel" hidden aria-labelledby="ask-title">
-    <div id="ask-title" class="ask-title">Whisper your question</div>
-    <div id="ask-chips" class="ask-chips" role="radiogroup" aria-label="What is your question about?"></div>
-    <div id="ask-hint" class="ask-hint">Choose the path your question follows.</div>
-    <input id="ask-input" class="ask-input" type="text" autocomplete="off" spellcheck="false"
-           placeholder="Optional: ask in your own words (any language)">
-    <label class="ask-lang-row" for="ask-lang">
-        <span>Reading language</span>
-        <select id="ask-lang" class="ask-select"></select>
-      </label>
-      <div class="ask-actions">
-      <span id="ask-count" class="ask-count" aria-hidden="true"></span>
-      <button id="ask-skip" class="access-link" type="button">Skip: general reading</button>
-      <button id="ask-submit" class="ask-submit" type="button" disabled>Ask the Oracle</button>
-    </div>
-  </section>
-  </div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="config.js"></script>
+<script src="tarot-data.js"></script>
+<script src="backend.js"></script>
+<script src="oracle-access.js"></script>
+<script src="tarot-voice.js"></script>
+<script src="oracle-bridge.js"></script>
+<script>
+(function(){
+'use strict';
+const CARDS=(window.masterTarotDatabase&&window.masterTarotDatabase.length===78)?window.masterTarotDatabase.slice():[{"id":0,"name":"The Fool","category":"Major Arcana","elemental_suit":"Air","upright":"Absolute blank slate, blind trust, infinite potential.","reversed":"Recklessness, naïveté, and blocked beginnings."},{"id":1,"name":"The Magician","category":"Major Arcana","elemental_suit":"Air","upright":"Manifestation, willpower, mastery, resourcefulness.","reversed":"Manipulation, wasted potential, illusion paths."},{"id":2,"name":"The High Priestess","category":"Major Arcana","elemental_suit":"Water","upright":"Intuition, sacred knowledge, subconscious wisdom.","reversed":"Secret motives, surface focus, ignored inner voice."},{"id":3,"name":"The Empress","category":"Major Arcana","elemental_suit":"Earth","upright":"Creativity, abundance, material growth, nature.","reversed":"Dependence, creative block, smothering parameters."},{"id":4,"name":"The Emperor","category":"Major Arcana","elemental_suit":"Fire","upright":"Authority, structure, solid logic, protective rules.","reversed":"Tyranny, rigidity, chaos, power loss."},{"id":5,"name":"The Hierophant","category":"Major Arcana","elemental_suit":"Earth","upright":"Tradition, social structures, identity alignment.","reversed":"Rebellion, rigid dogma, alternative paths."},{"id":6,"name":"The Lovers","category":"Major Arcana","elemental_suit":"Air","upright":"Harmony, alignment, major choices, core values.","reversed":"Imbalance, internal discord, misaligned goals."},{"id":7,"name":"The Chariot","category":"Major Arcana","elemental_suit":"Water","upright":"Direction, strict control, willpower victory.","reversed":"Lack of control, drift, directionless momentum."},{"id":8,"name":"Strength","category":"Major Arcana","elemental_suit":"Fire","upright":"Inner power, quiet courage, mental endurance.","reversed":"Self-doubt, raw emotional weakness, friction."},{"id":9,"name":"The Hermit","category":"Major Arcana","elemental_suit":"Earth","upright":"Solitude, inner truth searching, deep reflection.","reversed":"Isolation, loneliness, active withdrawal."},{"id":10,"name":"Wheel of Fortune","category":"Major Arcana","elemental_suit":"Fire","upright":"Good luck, destiny changes, complete clean slate.","reversed":"Bad luck, resistance to change, external loops."},{"id":11,"name":"Justice","category":"Major Arcana","elemental_suit":"Air","upright":"Truth, fairness, direct consequence loop.","reversed":"Dishonesty, bias, unaccountable action parameters."},{"id":12,"name":"The Hanged Man","category":"Major Arcana","elemental_suit":"Water","upright":"Sacrifice, letting go, fresh cognitive angles.","reversed":"Stalling, resistance to growth, stagnation loops."},{"id":13,"name":"Death","category":"Major Arcana","elemental_suit":"Water","upright":"Profound endings, absolute transformation, rebirth cycles.","reversed":"Resistance to change, stalling painful decays."},{"id":14,"name":"Temperance","category":"Major Arcana","elemental_suit":"Lines","upright":"Balance, patience, fluid adaptive combinations.","reversed":"Excess, mismatch, competitive imbalances."},{"id":15,"name":"The Devil","category":"Major Arcana","elemental_suit":"Earth","upright":"Shadow self, attachment, material bondage.","reversed":"Detachment, reclaiming internal control grids."},{"id":16,"name":"The Tower","category":"Major Arcana","elemental_suit":"Fire","upright":"Sudden collapse, clearing ground, structural chaos.","reversed":"Avoiding disaster, delaying inevitable truth."},{"id":17,"name":"The Star","category":"Major Arcana","elemental_suit":"Air","upright":"Hope, rejuvenation, clear visibility parameters.","reversed":"Despair, lack of faith, spiritual drought."},{"id":18,"name":"The Moon","category":"Major Arcana","elemental_suit":"Water","upright":"Illusion, hidden anxieties, unverified dreams.","reversed":"Releasing deep fears, emerging clarity."},{"id":19,"name":"The Sun","category":"Major Arcana","elemental_suit":"Fire","upright":"Success, vitality, authentic radiating energy.","reversed":"Temporary cloudiness, ego focus, delays."},{"id":20,"name":"Judgement","category":"Major Arcana","elemental_suit":"Fire","upright":"Awakening, reckoning, crisp undeniable calling.","reversed":"Self-doubt, hesitation, missed life-path summons."},{"id":21,"name":"The World","category":"Major Arcana","elemental_suit":"Earth","upright":"Completion, integration, absolute travel triumph.","reversed":"Incomplete cycles, shortcuts chosen, stalls."},{"id":22,"name":"Ace of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"A spark of inspiration, raw creative potential, new venture launch.","reversed":"Delayed passion, creative blocks, wasted energy drives."},{"id":23,"name":"Two of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Planning the future, bold decisions, expanding territory.","reversed":"Fear of change, safe choices, bad planning parameters."},{"id":24,"name":"Three of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Expansion, foresight, overseas opportunities arriving.","reversed":"Play safe, unexpected delays, vision constraints."},{"id":25,"name":"Four of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Celebration, stable home, community homecoming harmony.","reversed":"Internal domestic friction, canceled events, instability."},{"id":26,"name":"Five of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Competition, struggle, clashing opinions, active brainstorming.","reversed":"Avoiding conflict, internal tension, release of friction."},{"id":27,"name":"Six of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Victory, public recognition, success, confidence boost.","reversed":"Fall from grace, hidden egotism, lack of recognition."},{"id":28,"name":"Seven of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Defense, standing your ground, challenge perseverance.","reversed":"Giving up, overwhelmed state, inability to compete."},{"id":29,"name":"Eight of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Rapid movement, quick messages, flight alignment updates.","reversed":"Delays, moving too fast, chaotic communications."},{"id":30,"name":"Nine of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Last stand, resilience, final push parameters.","reversed":"Paranoia, defensive exhaustion, giving up early."},{"id":31,"name":"Ten of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Heavy burdens, over-extension, massive hard work.","reversed":"Collapse, delegation needed, releasing extra loads."},{"id":32,"name":"Page of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Exploration, raw enthusiasm, fresh dynamic news.","reversed":"Immaturity, loud talk, lack of concrete direction."},{"id":33,"name":"Knight of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Action, rush, passionate pursuit, quick departures.","reversed":"Impulsive choices, short temper, scattered execution."},{"id":34,"name":"Queen of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Vibrant energy, focus, independent networking.","reversed":"Jealousy, manipulative behaviors, hot tempers."},{"id":35,"name":"King of Wands","category":"Minor Arcana","elemental_suit":"Fire","upright":"Natural leader, vision execution, big picture management.","reversed":"Impulsive dictator, high ego, unrealistic demands."},{"id":36,"name":"Ace of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Pure emotional seed, raw intuition opening, fresh relationships.","reversed":"Blocked feelings, empty vessels, unfulfilled connections."},{"id":37,"name":"Two of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Mutual attraction, partnership balance, clean connections.","reversed":"Breakdown of trust, mismatch, broken ties."},{"id":38,"name":"Three of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Friendship groups, creative networking, celebration.","reversed":"Gossip loops, over-indulgence, isolation from crew."},{"id":39,"name":"Four of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Apathy, contemplation, dissatisfaction, missed paths.","reversed":"Re-engaging reality, fresh awareness, breaking ruts."},{"id":40,"name":"Five of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Loss focus, mourning spilled choices, deep regret.","reversed":"Recovery, moving on, acceptance of loss metrics."},{"id":41,"name":"Six of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Nostalgia, childhood memories, innocence, old reunions.","reversed":"Stuck in memory ruts, outgrowing the past loop."},{"id":42,"name":"Seven of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Too many choices, illusion tracking, wishful thinking.","reversed":"Crisp clarity, cutting distractions, definitive choice."},{"id":43,"name":"Eight of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Walking away, intentional abandonment of old states.","reversed":"Fear of moving on, staying in toxic parameters."},{"id":44,"name":"Nine of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Satisfaction, luxury, material comfort, alignment.","reversed":"Greed, superficial pleasures, internal voids."},{"id":45,"name":"Ten of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Emotional fulfillment, complete family harmony loop.","reversed":"Domestic arguments, broken homes, misalignments."},{"id":46,"name":"Page of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Intuitive impulses, artistic news, emotional messages.","reversed":"Emotional tantrums, creative blocks, manipulation."},{"id":47,"name":"Knight of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Romantic approaches, artistic invitations, processing moods.","reversed":"Overly dramatic behaviors, manipulation, erratic mood changes."},{"id":48,"name":"Queen of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Deep empathy, quiet calm, processing internal spaces.","reversed":"Self-care neglected, emotional dependency, codependency."},{"id":49,"name":"King of Cups","category":"Minor Arcana","elemental_suit":"Water","upright":"Emotional control, diplomatic logic, deep calmness.","reversed":"Emotional manipulation, bad mood storms, hidden bias."},{"id":50,"name":"Ace of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Sharp mental clarity, major breakthrough execution, absolute truth.","reversed":"Confusion, fractured choices, intellectual stagnation."},{"id":51,"name":"Two of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Stalemate decisions, logical blocks, selective blindness.","reversed":"Information overload, breaking deadlocks, clarity."},{"id":52,"name":"Three of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Heartbreak, deep separation, grief clearing steps.","reversed":"Processing old trauma, recovery, forgiveness steps."},{"id":53,"name":"Four of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Rest, recovery from burnout, mental sanctuary.","reversed":"Awakening, returning to action early, restlessness."},{"id":54,"name":"Five of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Hollow victory, unfair tactics, cutthroat parameters.","reversed":"Releasing old grudges, clearing conflict loops."},{"id":55,"name":"Six of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Transition paths, escaping storms, moving away.","reversed":"Stuck in old chaos, baggage delays, blocked travel."},{"id":56,"name":"Seven of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Deception, strategy play, independent strategic flight.","reversed":"Truth revealed, self-deception caught, clean confession."},{"id":57,"name":"Eight of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Self-imposed cage, mental loop restriction parameters.","reversed":"Freedom, new perspective, release from limitations."},{"id":58,"name":"Nine of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Anxiety spikes, night panic loops, heavy stress.","reversed":"Objective reality check, releasing mental terror tracks."},{"id":59,"name":"Ten of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Absolute rock bottom, brutal ending, finality.","reversed":"Rebirth from nothing, clearing old cycles completely."},{"id":60,"name":"Page of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Mental curiosity, surveillance tracking, sharp intellect.","reversed":"All talk, online defense loops, malicious gossip tracking."},{"id":61,"name":"Knight of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Blunt force action, charging forward, extreme logical speed.","reversed":"Directionless rush, crash loops, dangerous impatience."},{"id":62,"name":"Queen of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Clear thinking boundaries, cold facts, analytical truth.","reversed":"Cynical coldness, bitter gossip channels, rigid biases."},{"id":63,"name":"King of Swords","category":"Minor Arcana","elemental_suit":"Air","upright":"Absolute legal intellect, strategic command authority, structure.","reversed":"Ruthless tyrant, cold bias, distorted manipulation."},{"id":64,"name":"Ace of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Material abundance seed, financial opportunity, concrete stability.","reversed":"Financial delays, poor investments, unstable foundations."},{"id":65,"name":"Two of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Resource juggling, managing multiple priorities, dynamic shifts.","reversed":"Financial over-extension, dropped balls, chaotic planning."},{"id":66,"name":"Three of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Competent collaboration, skilled execution, craftsmanship victory.","reversed":"Poor teamwork, lack of quality checking, skill blockades."},{"id":67,"name":"Four of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Security control, frugality matrix, protective boundary hoarding.","reversed":"Overcoming greed, releasing structural control, sharing."},{"id":68,"name":"Five of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Financial hardship loss, deep isolation state, scarcity panic.","reversed":"Escaping scarcity loops, returning financial balance, paths."},{"id":69,"name":"Six of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Balanced charity, mutual support, direct resource sharing.","reversed":"Unequal distribution, power debts, structural unfairness."},{"id":70,"name":"Seven of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Long term investment assessments, patience, harvesting steps.","reversed":"Lack of long-term vision, waste, impatience loops."},{"id":71,"name":"Eight of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Rigid skill development, hard mastery work, focus detail tracking.","reversed":"Lack of focus, cutting corners, career stagnation parameters."},{"id":72,"name":"Nine of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Material luxury success, ultimate self-reliance, financial independence.","reversed":"Over-dependence on others, financial recklessness vanity."},{"id":73,"name":"Ten of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Generational wealth completion, stable long term assets.","reversed":"Inheritance disputes, family wealth breakdowns, short cash."},{"id":74,"name":"Page of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Fresh career offer seed, financial learning tracking.","reversed":"Lack of long term discipline, short cash loops, lazy execution."},{"id":75,"name":"Knight of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Unstoppable diligence, reliable execution, meticulous progress.","reversed":"Stuck in boring routines, absolute stubborn laziness parameters."},{"id":76,"name":"Queen of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Practical resource management, work-home balance stability.","reversed":"Imbalanced domestic spaces, heavy work burdens, material blocks."},{"id":77,"name":"King of Pentacles","category":"Minor Arcana","elemental_suit":"Earth","upright":"Ultimate business empire success, financial command victory.","reversed":"Corrupt money focus, corporate greed blocks, poor resource management."}];
+const ROMAN=['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
+const POS=['Past','Present','Future'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SPEED=reduce?0.35:1;
+const $=id=>document.getElementById(id);
+const app=$('app');
+let muted=false;try{muted=localStorage.getItem('tt_muted')==='1';}catch(e){}
 
-  <!-- The full revelation: written across the middle of the screen; click to go back once it has been fully revealed -->
-  <div id="revelation-overlay" class="revelation-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="revelation-title" tabindex="-1">
-    <div class="revelation-inner">
-      <div id="revelation-title" class="revelation-title">The Oracle Speaks</div>
-      <div id="revelation-cards" class="revelation-cards"></div>
-      <div class="revelation-ornament" aria-hidden="true"><span></span><i>✦</i><span></span></div>
-      <div id="revelation-scroll" class="revelation-scroll">
-        <p id="revelation-text" class="revelation-text"></p>
-      </div>
-      <div id="revelation-note" class="revelation-note"></div>
-      <div id="revelation-hint" class="revelation-hint" aria-live="polite">Click to go back</div>
-    </div>
-  </div>
+/* ---------- Oracle: demo (basic reading only). On the owner's site, oracle-bridge.js replaces it with the real Backend. ---------- */
+const CATS=[{id:'love',icon:'\u2665',label:'Love & Connection',hint:'Relationships, loneliness, belonging.'},{id:'path',icon:'\u25c8',label:'Work, Money & Purpose',hint:'Your job, income and place in the world.'},{id:'self',icon:'\u263e',label:'Self & Inner Growth',hint:'Mood, habits, identity, meaning.'}];
+function localReading(cards,q){
+  const [a,b,c]=cards,cat=q&&CATS.find(x=>x.id===q.categoryId);
+  const m=x=>(x.isReversed?x.reversed:x.upright).toLowerCase().replace(/\.$/,'');
+  const o=x=>x.isReversed?'reversed':'upright';
+  return (cat?'On the matter of '+cat.label.toLowerCase()+': ':'')+
+   'In your past, '+a.name+' ('+o(a)+') shows '+m(a)+'.\n\n'+
+   'That shaped your present, where '+b.name+' ('+o(b)+') reveals '+m(b)+'.\n\n'+
+   'Looking ahead, '+c.name+' ('+o(c)+') promises '+m(c)+'.\n\n'+
+   'Take it as one continuous cycle of growth.';
+}
+let demoChosen=false;
+const demoOracle={live:false,categories:CATS,mode:()=>demoChosen?'local':null,pillText:()=> 'Basic reading',canStart:()=>demoChosen,needsChoice:()=>!demoChosen,languages:()=>[{id:'en',label:'English'},{id:'soon',label:'More languages: coming soon',disabled:true}],getLanguage:()=>'en',setLanguage:()=>{},questionMax:200,revealSpeed:.7,
+  read:async(cards,q)=>({text:localReading(cards,q),source:'local'}),setMode:()=>{demoChosen=true;},saveKey:async()=>({ok:false,message:'Key reading works on your own site.'}),openAccess:null,onChange:()=>{}};
+const ORA=window.TAROT3D_ORACLE||demoOracle;
 
-  <!-- Load Module Scripts in Architectural Sequence -->
-  <script src="config.js"></script>
-  <script src="tarot-data.js"></script>
-  <script src="backend.js"></script>
-  <script src="oracle-access.js"></script>
-  <script src="mystic-controller.js"></script>
-  <script src="whats-new.js"></script>
-  <!-- Debug menu: delete this line (and debug-menu.js) to remove it -->
-  <script src="debug-menu.js"></script>
-</body>
-</html>
+/* ---------- renderer / scene ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+app.insertBefore(renderer.domElement,app.firstChild);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x090516);
+scene.fog=new THREE.FogExp2(0x090516,0.024);
+const camera=new THREE.PerspectiveCamera(36,1,0.1,140);
+const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const V3=THREE.Vector3;
+
+function canvasTex(c){const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=maxAniso;return t;}
+function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function star(g,cx,cy,r1,r2,n){g.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,r=i%2?r1:r2;g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}g.closePath();}
+const GOLD='#d9ae5c';
+
+/* ---------- procedural textures ---------- */
+function drawCloth(){
+  const S=2048,c=mkCanvas(S,S),g=c.getContext('2d'),m=S/2;
+  const gr=g.createRadialGradient(m,m,0,m,m,m);gr.addColorStop(0,'#2d1a5a');gr.addColorStop(.55,'#1b0f3d');gr.addColorStop(1,'#0a0620');
+  g.fillStyle=gr;g.fillRect(0,0,S,S);
+  for(let i=0;i<26000;i++){g.fillStyle='rgba('+(150+Math.random()*80|0)+','+(110+Math.random()*60|0)+',255,'+(Math.random()*.05)+')';g.fillRect(Math.random()*S,Math.random()*S,1+Math.random()*2,1);}
+  g.strokeStyle='rgba(224,170,86,.6)';
+  [[1000,3],[974,1.5],[640,2],[630,1],[330,2],[322,1]].forEach(([r,w])=>{g.lineWidth=w;g.beginPath();g.arc(m,m,r,0,7);g.stroke();});
+  g.lineWidth=2;
+  for(let i=0;i<120;i++){const a=i/120*Math.PI*2,r2=i%5?958:940;g.beginPath();g.moveTo(m+Math.cos(a)*974,m+Math.sin(a)*974);g.lineTo(m+Math.cos(a)*r2,m+Math.sin(a)*r2);g.stroke();}
+  g.fillStyle='rgba(224,170,86,.72)';
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2+.26;star(g,m+Math.cos(a)*800,m+Math.sin(a)*800,12,32,8);g.fill();g.beginPath();g.arc(m+Math.cos(a+.26)*800,m+Math.sin(a+.26)*800,6,0,7);g.fill();}
+  g.strokeStyle='rgba(224,170,86,.26)';g.lineWidth=1.5;
+  for(let i=0;i<24;i++){const a=i/24*Math.PI*2;g.beginPath();g.moveTo(m+Math.cos(a)*330,m+Math.sin(a)*330);g.lineTo(m+Math.cos(a)*630,m+Math.sin(a)*630);g.stroke();}
+  return canvasTex(c);
+}
+function paw(g,x,y,s,col){
+  g.fillStyle=col;
+  [[-1.25,-.1,.34],[-.45,-.85,.36],[.45,-.85,.36],[1.25,-.1,.34]].forEach(([dx,dy,r])=>{g.beginPath();g.ellipse(x+dx*s*.5,y+dy*s*.5,r*s*.42,r*s*.55,0,0,7);g.fill();});
+  g.beginPath();g.ellipse(x,y+s*.42,s*.72,s*.58,0,0,7);g.fill();
+}
+function drawBack(){
+  const W=560,H=920,c=mkCanvas(W,H),g=c.getContext('2d');
+  g.fillStyle='#efe0b4';g.fillRect(0,0,W,H);
+  for(let i=0;i<2400;i++){g.fillStyle='rgba(120,90,40,'+Math.random()*.08+')';g.fillRect(Math.random()*W,Math.random()*H,1+Math.random()*2,1+Math.random()*2);}
+  g.fillStyle='#233f6b';rr(g,26,26,W-52,H-52,26);g.fill();
+  g.strokeStyle='#d9ae5c';g.lineWidth=3;rr(g,36,36,W-72,H-72,20);g.stroke();
+  g.fillStyle='#862a4d';rr(g,70,104,W-140,H-208,170);g.fill();
+  g.strokeStyle='#e8c070';g.lineWidth=3;g.stroke();
+  g.fillStyle='#1d3560';rr(g,92,126,W-184,H-252,150);g.fill();g.strokeStyle='rgba(232,192,112,.7)';g.lineWidth=2;g.stroke();
+  const cx=W/2,cy=H/2;
+  g.fillStyle='#142a50';g.beginPath();g.arc(cx,cy,150,0,7);g.fill();g.strokeStyle='#e8c070';g.lineWidth=3;g.stroke();
+  g.lineWidth=1.6;g.beginPath();g.arc(cx,cy,134,0,7);g.stroke();
+  g.lineWidth=2.4;g.beginPath();for(let i=0;i<6;i++){const a=(i*2)*Math.PI*2/5-Math.PI/2;g.lineTo(cx+Math.cos(a)*118,cy+Math.sin(a)*118);}g.closePath();g.stroke();
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2;paw(g,cx+Math.cos(a)*118,cy+Math.sin(a)*118,16,'#f0c777');}
+  g.fillStyle='#f0c777';star(g,cx,cy,12,30,8);g.fill();
+  [[0,-1],[0,1]].forEach(([,s])=>{paw(g,cx,cy+s*214,22,'#e8c070');});
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy],i)=>{
+    const x=cx+sx*160,y=cy+sy*330;g.fillStyle='#f0b64a';g.strokeStyle='#f0b64a';
+    if(i===0||i===3){g.beginPath();g.arc(x,y,26,0,7);g.fill();g.fillStyle='#1d3560';g.beginPath();g.arc(x+9,y-6,22,0,7);g.fill();g.fillStyle='#f0b64a';}
+    else{g.beginPath();g.arc(x,y,17,0,7);g.fill();for(let k=0;k<12;k++){const a=k*Math.PI/6;g.beginPath();g.moveTo(x+Math.cos(a)*22,y+Math.sin(a)*22);g.lineTo(x+Math.cos(a)*34,y+Math.sin(a)*34);g.lineWidth=3;g.stroke();}}
+  });
+  g.fillStyle='rgba(240,199,119,.8)';
+  for(let i=0;i<46;i++){const x=110+Math.random()*340,y=150+Math.random()*620;if(Math.hypot(x-cx,y-cy)<170)continue;g.beginPath();g.arc(x,y,Math.random()*1.8+.5,0,7);g.fill();}
+  return canvasTex(c);
+}
+function drawFlame(){
+  const c=mkCanvas(64,128),g=c.getContext('2d');g.translate(32,100);g.scale(1,2.1);
+  const gr=g.createRadialGradient(0,-4,1,0,-4,24);gr.addColorStop(0,'rgba(255,252,225,1)');gr.addColorStop(.25,'rgba(255,214,120,.95)');gr.addColorStop(.6,'rgba(255,140,40,.45)');gr.addColorStop(1,'rgba(255,90,10,0)');
+  g.fillStyle=gr;g.beginPath();g.arc(0,-4,24,0,7);g.fill();return canvasTex(c);
+}
+function drawGlow(){
+  const c=mkCanvas(128,128),g=c.getContext('2d');
+  const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,170,80,.55)');gr.addColorStop(.35,'rgba(255,120,40,.18)');gr.addColorStop(1,'rgba(255,90,20,0)');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);return canvasTex(c);
+}
+function drawMote(){
+  const c=mkCanvas(32,32),g=c.getContext('2d');
+  const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,225,170,1)');gr.addColorStop(1,'rgba(255,200,120,0)');
+  g.fillStyle=gr;g.fillRect(0,0,32,32);return canvasTex(c);
+}
+function drawMarker(label){
+  const c=mkCanvas(300,480),g=c.getContext('2d');
+  g.strokeStyle='rgba(232,192,112,.78)';g.lineWidth=3;g.setLineDash([14,10]);rr(g,10,10,280,460,22);g.stroke();g.setLineDash([]);
+  g.fillStyle='rgba(240,205,130,.9)';g.font='700 56px Gaegu, "Comic Sans MS", cursive';g.textAlign='center';g.textBaseline='middle';
+  g.fillText(label,150,236);
+  return c;
+}
+
+/* ---------- minor arcana: no art, so the classic suit symbols ---------- */
+const SUITS={Wands:{col:'#f08a3c',glow:'rgba(240,120,40,.35)',el:'Fire'},Cups:{col:'#5fb4ee',glow:'rgba(70,160,240,.33)',el:'Water'},Swords:{col:'#d8e2f2',glow:'rgba(180,200,240,.3)',el:'Air'},Pentacles:{col:'#e3b94f',glow:'rgba(110,200,120,.3)',el:'Earth'}};
+function symbol(g,suit,s){
+  g.save();const col=SUITS[suit].col;g.fillStyle=col;g.strokeStyle='#0a0f26';g.lineWidth=Math.max(2,s*.025);g.lineJoin='round';
+  if(suit==='Pentacles'){
+    const gr=g.createRadialGradient(-s*.12,-s*.15,s*.05,0,0,s*.5);gr.addColorStop(0,'#fff0b8');gr.addColorStop(1,'#c8932f');
+    g.fillStyle=gr;g.beginPath();g.arc(0,0,s*.46,0,7);g.fill();g.stroke();
+    g.strokeStyle='#6a4410';g.lineWidth=s*.03;g.beginPath();g.arc(0,0,s*.38,0,7);g.stroke();
+    g.beginPath();for(let i=0;i<6;i++){const a=i*2*Math.PI*2/5-Math.PI/2;g.lineTo(Math.cos(a)*s*.32,Math.sin(a)*s*.32);}g.closePath();g.stroke();
+  }else if(suit==='Cups'){
+    g.beginPath();g.moveTo(-s*.38,-s*.34);g.quadraticCurveTo(-s*.4,s*.12,0,s*.2);g.quadraticCurveTo(s*.4,s*.12,s*.38,-s*.34);g.closePath();g.fill();g.stroke();
+    g.fillStyle='#bfe4ff';g.beginPath();g.ellipse(0,-s*.34,s*.38,s*.09,0,0,7);g.fill();g.stroke();g.fillStyle=col;
+    g.fillRect(-s*.045,s*.2,s*.09,s*.2);g.strokeRect(-s*.045,s*.2,s*.09,s*.2);
+    g.beginPath();g.ellipse(0,s*.43,s*.2,s*.06,0,0,7);g.fill();g.stroke();
+  }else if(suit==='Swords'){
+    g.beginPath();g.moveTo(0,-s*.55);g.lineTo(s*.075,-s*.4);g.lineTo(s*.075,s*.16);g.lineTo(-s*.075,s*.16);g.lineTo(-s*.075,-s*.4);g.closePath();g.fill();g.stroke();
+    g.strokeStyle='rgba(60,80,120,.6)';g.beginPath();g.moveTo(0,-s*.45);g.lineTo(0,s*.14);g.stroke();g.strokeStyle='#0a0f26';
+    g.fillStyle='#e3b94f';g.fillRect(-s*.24,s*.16,s*.48,s*.06);g.strokeRect(-s*.24,s*.16,s*.48,s*.06);
+    g.fillRect(-s*.035,s*.22,s*.07,s*.2);g.strokeRect(-s*.035,s*.22,s*.07,s*.2);
+    g.beginPath();g.arc(0,s*.46,s*.055,0,7);g.fill();g.stroke();
+  }else{
+    g.rotate(-.42);
+    g.fillStyle='#8a5a2a';g.beginPath();g.moveTo(-s*.04,s*.5);g.lineTo(-s*.06,-s*.35);g.lineTo(s*.06,-s*.35);g.lineTo(s*.04,s*.5);g.closePath();g.fill();g.stroke();
+    g.fillStyle='#7bd36e';
+    [[-1,-.3],[1,-.1],[-1,.1],[1,.3],[-1,.5]].forEach(([sx,y],i)=>{g.save();g.translate(sx*s*.07,y*s*.55-s*.06);g.rotate(sx*.9);g.beginPath();g.ellipse(sx*s*.1,0,s*.13,s*.05,0,0,7);g.fill();g.stroke();g.restore();});
+    g.fillStyle=col;g.beginPath();g.ellipse(0,-s*.42,s*.1,s*.14,0,0,7);g.fill();g.stroke();
+  }
+  g.restore();
+}
+const PIPS={
+1:[[0,0]],2:[[0,-.55],[0,.55]],3:[[0,-.66],[0,0],[0,.66]],4:[[-.42,-.52],[.42,-.52],[-.42,.52],[.42,.52]],
+5:[[-.42,-.52],[.42,-.52],[0,0],[-.42,.52],[.42,.52]],6:[[-.42,-.66],[.42,-.66],[-.42,0],[.42,0],[-.42,.66],[.42,.66]],
+7:[[-.42,-.66],[.42,-.66],[-.42,0],[.42,0],[-.42,.66],[.42,.66],[0,-.33]],
+8:[[-.42,-.66],[.42,-.66],[-.42,0],[.42,0],[-.42,.66],[.42,.66],[0,-.33],[0,.33]],
+9:[[-.42,-.74],[.42,-.74],[-.42,-.25],[.42,-.25],[-.42,.25],[.42,.25],[-.42,.74],[.42,.74],[0,0]],
+10:[[-.42,-.76],[.42,-.76],[-.42,-.26],[.42,-.26],[-.42,.26],[.42,.26],[-.42,.76],[.42,.76],[0,-.5],[0,.5]]};
+function drawMinorFace(d){
+  const W=735,H=1207,c=mkCanvas(W,H),g=c.getContext('2d');
+  const m=d.name.match(/^(Ace|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Page|Knight|Queen|King) of (\w+)$/)||[];
+  const rank=m[1]||'',suit=m[2]||'Wands',S=SUITS[suit];
+  const NUM={Ace:1,Two:2,Three:3,Four:4,Five:5,Six:6,Seven:7,Eight:8,Nine:9,Ten:10};
+  const n=NUM[rank]||0;
+  g.fillStyle='#070a1c';g.fillRect(0,0,W,H);
+  g.strokeStyle=GOLD;g.lineWidth=5;rr(g,10,10,W-20,H-20,34);g.stroke();g.lineWidth=2;rr(g,24,24,W-48,H-48,26);g.stroke();
+  g.textAlign='center';g.fillStyle='#f4e8c8';g.font='700 66px Cinzel, Georgia, serif';
+  const lab=n?(n===1?'ACE':ROMAN[n]):rank.toUpperCase();
+  g.fillText(lab,W/2,118);
+  g.strokeStyle='rgba(217,174,92,.7)';g.lineWidth=2;g.beginPath();g.moveTo(70,96);g.lineTo(W/2-Math.max(60,g.measureText(lab).width/2+22),96);g.moveTo(W/2+Math.max(60,g.measureText(lab).width/2+22),96);g.lineTo(W-70,96);g.stroke();
+  const ax=54,ay=150,aw=W-108,ah=860;
+  const gr=g.createRadialGradient(W/2,ay+ah/2,40,W/2,ay+ah/2,ah*.62);gr.addColorStop(0,S.glow.replace(/[\d.]+\)$/,'.55)'));gr.addColorStop(1,'#0a0e28');
+  g.fillStyle=gr;rr(g,ax,ay,aw,ah,22);g.fill();g.strokeStyle='rgba(217,174,92,.85)';g.lineWidth=3;g.stroke();
+  g.save();rr(g,ax,ay,aw,ah,22);g.clip();
+  for(let i=0;i<90;i++){g.fillStyle='rgba(255,236,190,'+(Math.random()*.45)+')';g.beginPath();g.arc(ax+Math.random()*aw,ay+Math.random()*ah,Math.random()*1.7+.4,0,7);g.fill();}
+  g.restore();
+  const cx=W/2,cy=ay+ah/2;
+  if(n){
+    const pts=PIPS[n],sz=n===1?330:n<=3?190:n<=6?150:130;
+    pts.forEach(([x,y])=>{g.save();g.translate(cx+x*aw*.4,cy+y*ah*.41);if(n===1&&suit==='Pentacles')g.scale(1,1);symbol(g,suit,sz);g.restore();});
+  }else{
+    g.save();g.translate(cx,cy+30);symbol(g,suit,360);g.restore();
+    g.fillStyle='rgba(7,10,28,.88)';g.strokeStyle=GOLD;g.lineWidth=3;g.beginPath();g.arc(cx,ay+130,70,0,7);g.fill();g.stroke();
+    g.fillStyle='#f4e8c8';g.font='700 62px Cinzel, Georgia, serif';g.textBaseline='middle';g.fillText({Page:'P',Knight:'Kn',Queen:'Q',King:'K'}[rank],cx,ay+134);g.textBaseline='alphabetic';
+    g.fillStyle=GOLD;g.beginPath();g.moveTo(cx-60,ay+66);g.lineTo(cx-60,ay+30);g.lineTo(cx-30,ay+50);g.lineTo(cx,ay+22);g.lineTo(cx+30,ay+50);g.lineTo(cx+60,ay+30);g.lineTo(cx+60,ay+66);g.closePath();g.fill();
+  }
+  g.fillStyle='#f4e8c8';let fs=50;g.font='700 '+fs+'px Cinzel, Georgia, serif';const t=d.name.toUpperCase();
+  while(g.measureText(t).width>W-130&&fs>28){fs-=2;g.font='700 '+fs+'px Cinzel, Georgia, serif';}
+  g.fillText(t,W/2,1082);
+  g.strokeStyle='rgba(217,174,92,.6)';g.lineWidth=2;g.beginPath();g.moveTo(W/2-150,1104);g.lineTo(W/2+150,1104);g.stroke();
+  g.fillStyle='rgba(217,174,92,.95)';g.font='600 23px Cinzel, Georgia, serif';
+  g.fillText((suit+' · '+S.el).toUpperCase().split('').join(' '),W/2,1148);
+  return canvasTex(c);
+}
+
+/* ---------- table ---------- */
+const cloth=new THREE.Mesh(new THREE.CircleGeometry(9.4,96),new THREE.MeshStandardMaterial({map:drawCloth(),roughness:.97,metalness:0}));
+cloth.rotation.x=-Math.PI/2;cloth.receiveShadow=true;scene.add(cloth);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(9.5,.36,12,120),new THREE.MeshStandardMaterial({color:0x2e1710,roughness:.55,metalness:.1}));
+rim.rotation.x=Math.PI/2;rim.position.y=-.06;scene.add(rim);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x080510,roughness:1}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-3.2;scene.add(floor);
+
+/* ---------- lights ---------- */
+scene.add(new THREE.HemisphereLight(0x7c68c8,0x1a0e0c,.4));
+const moon=new THREE.DirectionalLight(0x8a7cff,.3);moon.position.set(-6,9,-7);scene.add(moon);
+const lamp=new THREE.PointLight(0xffd9a0,.38,26,2);lamp.position.set(0,7.5,2);scene.add(lamp);
+const revealLight=new THREE.PointLight(0xfff0cf,0,12,2);scene.add(revealLight);
+
+/* ---------- candles ---------- */
+const flameTex=drawFlame(),glowTex=drawGlow();
+const candles=[];
+for(let i=0;i<3;i++){
+  const grp=new THREE.Group();
+  const dish=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.1,24),new THREE.MeshStandardMaterial({color:0xb08a3e,metalness:.85,roughness:.35}));dish.position.y=.05;grp.add(dish);
+  const h=1.05+i%2*.35;
+  const wax=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,h,20),new THREE.MeshStandardMaterial({color:0xeadfc2,roughness:.75,emissive:0x5a3a14,emissiveIntensity:.35}));wax.position.y=.1+h/2;grp.add(wax);
+  const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  flame.position.y=.1+h+.28;flame.scale.set(.5,.95,1);grp.add(flame);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.9}));
+  glow.position.y=.1+h+.3;glow.scale.set(4.2,4.2,1);grp.add(glow);
+  const light=new THREE.PointLight(0xffa458,1.5,22,2);light.position.y=.1+h+.5;
+  if(i===1){light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.bias=-.0015;light.shadow.camera.near=.4;light.shadow.camera.far=24;}
+  grp.add(light);scene.add(grp);
+  candles.push({grp,flame,glow,light,seed:Math.random()*100,base:i===1?1.7:1.25});
+}
+
+/* ---------- dust motes + reveal sparks ---------- */
+const moteTex=drawMote();
+const MOTES=220;
+const moteGeo=new THREE.BufferGeometry();const mp=new Float32Array(MOTES*3),mv=[];
+for(let i=0;i<MOTES;i++){mp[i*3]=(Math.random()-.5)*20;mp[i*3+1]=.3+Math.random()*7;mp[i*3+2]=(Math.random()-.5)*16;mv.push([(Math.random()-.5)*.1,.03+Math.random()*.06,(Math.random()-.5)*.1]);}
+moteGeo.setAttribute('position',new THREE.BufferAttribute(mp,3));
+scene.add(new THREE.Points(moteGeo,new THREE.PointsMaterial({map:moteTex,size:.14,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,color:0xffd9a0})));
+const SP=90,spGeo=new THREE.BufferGeometry(),spP=new Float32Array(SP*3),spV=new Float32Array(SP*3);
+spGeo.setAttribute('position',new THREE.BufferAttribute(spP,3));
+const spMat=new THREE.PointsMaterial({map:moteTex,size:.2,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,color:0xffe29a});
+const sparks=new THREE.Points(spGeo,spMat);sparks.frustumCulled=false;scene.add(sparks);let sparkLife=0;
+function burst(p,dir){
+  for(let i=0;i<SP;i++){spP[i*3]=p.x+(Math.random()-.5)*1.2;spP[i*3+1]=p.y+(Math.random()-.5)*1.8;spP[i*3+2]=p.z+(Math.random()-.5)*.3;
+    const a=Math.random()*Math.PI*2,s=.8+Math.random()*2.4;spV[i*3]=Math.cos(a)*s;spV[i*3+1]=Math.sin(a)*s+.6;spV[i*3+2]=(Math.random()-.2)*s*.6;}
+  spGeo.attributes.position.needsUpdate=true;sparkLife=1;spMat.opacity=1;
+}
+
+/* ---------- cards ---------- */
+const CW=1.3,CH=2.135,CT=.026,CR=.09;
+function rrShape(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
+const bodyGeo=new THREE.ExtrudeGeometry(rrShape(CW,CH,CR),{depth:CT,bevelEnabled:false,curveSegments:5});
+bodyGeo.rotateX(-Math.PI/2);bodyGeo.translate(0,-CT/2,0);
+function faceGeo(sign){
+  const g=new THREE.ShapeGeometry(rrShape(CW,CH,CR),5);
+  const uv=g.attributes.uv,pos=g.attributes.position;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,(pos.getX(i)+CW/2)/CW,(pos.getY(i)+CH/2)/CH);
+  g.rotateX(sign*Math.PI/2);return g;
+}
+const frontGeo=faceGeo(-1),backGeo=faceGeo(1);
+const backMat=new THREE.MeshStandardMaterial({map:drawBack(),roughness:.6,metalness:.04});
+const edgeMat=new THREE.MeshStandardMaterial({color:0xe6d4a0,roughness:.7,metalness:.1});
+const loader=new THREE.TextureLoader();
+
+const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,10,64,64,62);r.addColorStop(0,'rgba(0,0,0,.85)');r.addColorStop(.55,'rgba(0,0,0,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);return t;})();
+const blobGeo=new THREE.PlaneGeometry(CW*1.45,CH*1.3);
+function makeCard(d){
+  const outer=new THREE.Group(),inner=new THREE.Group();outer.add(inner);
+  const faceMat=new THREE.MeshStandardMaterial({color:0x1a1c30,roughness:.5,metalness:.04,emissive:0xffffff,emissiveIntensity:0});
+  const body=new THREE.Mesh(bodyGeo,edgeMat);
+  const front=new THREE.Mesh(frontGeo,faceMat);front.position.y=CT/2+.0007;
+  const back=new THREE.Mesh(backGeo,backMat);back.position.y=-CT/2-.0007;
+  [body,front,back].forEach(m=>{m.castShadow=true;m.receiveShadow=true;inner.add(m);});
+  inner.rotation.z=Math.PI;outer.visible=false;scene.add(outer);
+  const blob=new THREE.Mesh(blobGeo,new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,opacity:0}));blob.rotation.x=-Math.PI/2;blob.position.y=.003;blob.visible=false;blob.renderOrder=1;scene.add(blob);
+  const c={d,id:d.id,blob,outer,inner,faceMat,meshes:[body,front,back],rev:false,state:'deck',slot:-1,hov:0,base:new V3(),jit:new V3((Math.random()-.5)*.05,0,(Math.random()-.5)*.05),jr:(Math.random()-.5)*.07,seen:false,anim:false,texP:null};
+  c.meshes.forEach(m=>m.userData.card=c);
+  return c;
+}
+function ensureTex(c){
+  if(c.texP)return c.texP;
+  const apply=t=>{c.faceMat.map=t;c.faceMat.emissiveMap=t;c.faceMat.color.set(0xffffff);c.faceMat.needsUpdate=true;};
+  if(c.id<22)c.texP=new Promise(res=>loader.load('assets/'+c.id+'.webp',t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=maxAniso;apply(t);res();},undefined,()=>res()));
+  else c.texP=new Promise(res=>{const go=()=>{apply(drawMinorFace(c.d));res();};if(document.fonts&&document.fonts.load)document.fonts.load('700 50px Cinzel').then(go,go);else go();});
+  return c.texP;
+}
+
+const cards=CARDS.map(makeCard);
+let deck=cards.slice(),drawn=[];
+function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+shuffleArr(deck);
+
+/* ---------- slot markers ---------- */
+const markers=POS.map(p=>{
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(CW+.22,CH+.22),new THREE.MeshBasicMaterial({map:canvasTex(drawMarker(p)),transparent:true,depthWrite:false,opacity:.8}));
+  m.rotation.x=-Math.PI/2;m.position.y=.006;scene.add(m);return m;
+});
+if(document.fonts&&document.fonts.load){document.fonts.load('700 56px Gaegu').then(()=>{markers.forEach((m,i)=>{m.material.map.image=drawMarker(POS[i]);m.material.map.needsUpdate=true;});}).catch(()=>{});}
+
+/* ---------- layout ---------- */
+const VIS=22,STEP=CT+.0028;
+const L={deck:new V3(),slots:[new V3(),new V3(),new V3()],target:new V3(),pitch:.9,dist:12,portrait:false,candle:[],visW:12};
+function computeLayout(){
+  const w=app.clientWidth||innerWidth,h=app.clientHeight||innerHeight,asp=w/h;
+  L.portrait=asp<.82;
+  if(!L.portrait){
+    L.deck.set(-4.9,0,.7);L.slots.forEach((s,i)=>s.set([-1.5,1.2,3.9][i],0,.7));L.target.set(-.45,0,-.35);L.pitch=.9;L.halfW=6.7;
+    L.candle=[[-4.2,-3.1],[-.4,-3.9],[3.6,-3.0]];
+  }else{
+    L.deck.set(0,0,3.5);L.slots.forEach((s,i)=>s.set([-1.95,0,1.95][i],0,-.3));L.target.set(0,0,.3);L.pitch=1.02;L.halfW=3.5;
+    L.candle=[[-2.7,-3.2],[0,-4.0],[2.7,-3.2]];
+  }
+  L.dist=Math.max(9.5,L.halfW/(Math.tan(camera.fov*Math.PI/360)*asp));
+  L.visW=2*Math.tan(camera.fov*Math.PI/360)*L.dist*asp;
+  candles.forEach((c,i)=>c.grp.position.set(L.candle[i][0],0,L.candle[i][1]));
+  markers.forEach((m,i)=>m.position.set(L.slots[i].x,.006,L.slots[i].z));
+  restack();
+  drawn.forEach((c,i)=>{if(!c.anim){c.base.copy(slotPos(i));c.outer.position.copy(c.base);}});
+}
+function stackPos(c,i,n){n=n||deck.length;const r=n-1-i;return new V3(L.deck.x+c.jit.x,CT/2+.003+(Math.min(n,VIS)-1-Math.min(r,VIS-1))*STEP,L.deck.z+c.jit.z);}
+function restack(skip){
+  const n=deck.length;
+  deck.forEach((c,i)=>{if(c===skip)return;if(c.anim)return;const p=stackPos(c,i,n);c.base.copy(p);c.outer.position.copy(p);c.outer.rotation.set(0,c.jr,0);c.outer.scale.setScalar(1);c.outer.visible=(n-1-i)<VIS;});
+}
+function slotPos(k){return new V3(L.slots[k].x,CT/2+.012,L.slots[k].z);}
+function resize(){
+  const w=app.clientWidth,h=app.clientHeight;if(!w||!h)return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();computeLayout();
+}
+addEventListener('resize',resize);
+
+/* ---------- tween helper ---------- */
+const tweens=new Set();
+const ease={io:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,out:t=>1-Math.pow(1-t,3)};
+function tween(ms,fn,e){return new Promise(res=>{tweens.add({ms:ms*SPEED,fn,e:e||ease.io,t0:performance.now(),res});});}
+function stepTweens(now){tweens.forEach(o=>{const p=o.ms<=0?1:Math.min(1,(now-o.t0)/o.ms);o.fn(o.e(p),p);if(p>=1){tweens.delete(o);o.res();}});}
+const lerp=(a,b,t)=>a+(b-a)*t;
+const box=new THREE.Box3();
+function keepAboveTable(c){box.setFromObject(c.outer);if(box.min.y<.004)c.outer.position.y+=.004-box.min.y;}
+
+/* ---------- audio + toast ---------- */
+const SFX={place:'assets/sfx/card-place.mp3',flip:'assets/sfx/card-flip.mp3',reveal:'assets/sfx/reveal.mp3'};
+function sfx(n,vol){if(muted)return;try{const a=new Audio(SFX[n]);a.volume=vol==null?.7:vol;a.play().catch(()=>{});}catch(e){}}
+let voice=null;
+const TV=window.TarotVoice||null;
+function playVoice(id){stopVoice();if(muted||id>=22)return;if(TV){TV.major(id);return;}try{voice=new Audio('assets/voices/major/'+id+'.ogg');voice.volume=.95;voice.play().catch(()=>{});}catch(e){}}
+function stopVoice(){if(TV)TV.stop();if(voice){try{voice.pause();}catch(e){}voice=null;}}
+const sndBtn=$('snd');
+function paintSnd(){$('sndTxt').textContent=muted?'Sound off':'Sound on';sndBtn.setAttribute('aria-pressed',String(!muted));sndBtn.style.opacity=muted?.65:1;}
+sndBtn.onclick=()=>{muted=!muted;try{localStorage.setItem('tt_muted',muted?'1':'0');}catch(e){}if(TV)TV.setMuted(muted);if(muted)stopVoice();paintSnd();};paintSnd();if(TV)TV.setMuted(muted);
+let toastT=0;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200);}
+
+/* ---------- state + UI ---------- */
+let busy=false,waiting=false,contRes=null,shift=0,shiftT=0,modalOpen=false,question=null,lastReading=null,readingOpen=false,typing=null;
+let questionAsked=false,finalDone=false,finalRunning=false,forcedNext=null,revState=null,lastNote='',voiceNote='';
+const hint=$('hint'),info=$('info'),bDraw=$('bDraw'),bShuffle=$('bShuffle'),bRead=$('bRead'),bCopy=$('bCopy'),bNew=$('bNew');
+function setHint(h){if(hint.dataset.h===h)return;hint.dataset.h=h;hint.style.animation='none';hint.offsetWidth;hint.innerHTML=h;hint.style.animation='';}
+const allSeen=()=>drawn.length===3&&drawn.every(c=>c.seen);
+function refreshUI(){
+  const idle=!busy&&!waiting&&!modalOpen;
+  bDraw.hidden=allSeen()||finalDone;bShuffle.hidden=finalDone;
+  bRead.hidden=bCopy.hidden=bNew.hidden=!finalDone;
+  bDraw.disabled=!idle||drawn.length>=3;
+  bShuffle.disabled=!idle;
+  bShuffle.textContent=drawn.length?'New reading':'Shuffle';
+  bRead.disabled=!idle;bCopy.disabled=bNew.disabled=!idle;
+  app.classList.toggle('md',readingOpen);
+  app.classList.toggle('rv',waiting);
+  shiftT=0;
+  oraPill();
+  if(waiting||busy||modalOpen||readingOpen)return;
+  if(drawn.length<3)setHint('<b>'+POS[drawn.length]+'</b>Click the deck, or press Draw');
+  else if(!allSeen())setHint('Turn each card over');
+  else if(finalDone)setHint('The revelation is complete.');
+  else setHint('');
+}
+function oraPill(){const el=$('oraTxt');if(el)el.textContent=ORA.pillText?ORA.pillText():'Basic reading';}
+if($('oraPill'))$('oraPill').onclick=()=>{if(busy||waiting)return;openOracle(false);};
+if(ORA.onChange)ORA.onChange(()=>{oraPill();});
+
+/* ---------- the Seeker's question (asked once, after the first card is turned) ---------- */
+let askCat=null,askRes=null;
+const catList=()=>ORA.categories||CATS;
+function buildAsk(){
+  const wrap=$('askChips');wrap.innerHTML='';
+  catList().forEach(c=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.id=c.id;b.setAttribute('role','radio');b.setAttribute('aria-checked','false');
+    const ic=document.createElement('span');ic.className='ic';ic.textContent=c.icon||'';b.append(ic,document.createTextNode(c.label));
+    b.onclick=()=>selectCat(c.id);wrap.appendChild(b);});
+  const sel=$('askLang');sel.innerHTML='';
+  (ORA.languages?ORA.languages():[{id:'en',label:'English'}]).forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=l.label;o.disabled=!!l.disabled;sel.appendChild(o);});
+  if(ORA.getLanguage)sel.value=ORA.getLanguage();
+  sel.onchange=()=>{if(ORA.setLanguage)ORA.setLanguage(sel.value);};
+  const inp=$('askInput');inp.value='';inp.maxLength=ORA.questionMax||200;
+  askCat=null;$('askGo').disabled=true;$('askHint').textContent='Choose the path your question follows.';updCount();
+}
+function selectCat(id){
+  const c=catList().find(x=>x.id===id);if(!c)return;askCat=id;
+  [...$('askChips').children].forEach(b=>{b.setAttribute('aria-checked',String(b.dataset.id===id));b.setAttribute('aria-pressed',String(b.dataset.id===id));});
+  $('askHint').textContent=c.hint||'';$('askGo').disabled=false;
+}
+function updCount(){const max=ORA.questionMax||200,n=$('askInput').value.length;$('askCount').textContent=n>max*.7?n+'/'+max:'';}
+$('askInput').addEventListener('input',updCount);
+$('askInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitAsk();}});
+function submitAsk(){if(!askRes||!askCat)return;finishAsk({categoryId:askCat,text:ORA.clean?ORA.clean($('askInput').value):$('askInput').value.trim().slice(0,ORA.questionMax||200)});}
+function askQuestion(){
+  return new Promise(res=>{askRes=res;buildAsk();modalOpen=true;$('ask').classList.add('on');refreshUI();
+    setTimeout(()=>{try{$('askChips').firstChild.focus({preventScroll:true});}catch(e){}},350);});
+}
+function finishAsk(q){
+  if(!askRes)return;question=q;questionAsked=true;$('ask').classList.remove('on');modalOpen=false;
+  const done=askRes;askRes=null;sfx('place',.4);refreshUI();
+  const c=q&&catList().find(x=>x.id===q.categoryId);
+  toast(c?'The Oracle listens... '+c.label:'A general reading, then.');
+  done();
+}
+$('askGo').onclick=submitAsk;$('askSkip').onclick=()=>finishAsk(null);
+
+/* ---------- flow ---------- */
+async function shuffleAnim(){
+  busy=true;refreshUI();setHint('Shuffling...');
+  const vis=deck.filter(c=>c.outer.visible);
+  const offs=vis.map(()=>({x:(Math.random()-.5)*3.2,z:(Math.random()-.5)*2.2,y:.3+Math.random()*.9,r:(Math.random()-.5)*1.4}));
+  const from=vis.map(c=>c.outer.position.clone());
+  vis.forEach(c=>c.anim=true);
+  sfx('place',.5);
+  await tween(650,e=>{vis.forEach((c,i)=>{const o=offs[i];c.outer.position.set(from[i].x+o.x*e,from[i].y+o.y*Math.sin(Math.PI*e*.5),from[i].z+o.z*e);c.outer.rotation.y=o.r*e;});});
+  shuffleArr(deck);
+  const mid=vis.map(c=>c.outer.position.clone()),rot=vis.map(c=>c.outer.rotation.y);
+  setTimeout(()=>sfx('place',.5),350*SPEED);
+  const n=deck.length,order=vis.slice().sort(()=>Math.random()-.5);
+  vis.forEach(c=>{c.tgt=stackPos(c,deck.indexOf(c),n);});
+  await tween(900,e=>{vis.forEach((c,i)=>{const p=Math.min(1,Math.max(0,e*1.7-i/vis.length*.7)),q=ease.io(p),t=c.tgt;c.outer.position.set(lerp(mid[i].x,t.x,q),lerp(mid[i].y,t.y,q)+Math.sin(Math.PI*q)*.35,lerp(mid[i].z,t.z,q));c.outer.rotation.y=lerp(rot[i],c.jr,q);});});
+  vis.forEach(c=>c.anim=false);
+  restack();
+  busy=false;refreshUI();
+}
+async function gatherAll(){
+  if(!drawn.length)return;
+  busy=true;refreshUI();setHint('Gathering the cards...');
+  const back=drawn.slice().reverse();
+  back.forEach(c=>{c.anim=true;c.state='deck';c.seen=false;});
+  markers.forEach(m=>{m.material.opacity=.8;});
+  const sp=back.map(c=>c.outer.position.clone()),sr=back.map(c=>c.outer.rotation.y),sf=back.map(c=>c.inner.rotation.z);
+  const baseN=deck.length,total=baseN+back.length;
+  await tween(800,e=>{back.forEach((c,i)=>{const p=Math.min(1,Math.max(0,e*1.5-i*.25)),q=ease.io(p),t=stackPos(c,baseN+i,total);c.outer.position.set(lerp(sp[i].x,t.x,q),lerp(sp[i].y,t.y,q)+Math.sin(Math.PI*q)*1.2,lerp(sp[i].z,t.z,q));c.outer.rotation.y=lerp(sr[i],c.jr,q);c.inner.rotation.z=lerp(sf[i],Math.PI,q);c.hov=0;});});
+  back.forEach(c=>{deck.push(c);c.anim=false;c.inner.rotation.z=Math.PI;c.rev=false;c.faceMat.emissiveIntensity=0;});
+  drawn=[];lastReading=null;
+  restack();busy=false;
+}
+function gateOK(){
+  if(ORA.canStart&&!ORA.canStart()){
+    if(ORA.live&&ORA.openAccess)ORA.openAccess(ORA.mode&&ORA.mode()?{reason:'out'}:{});else openOracle(false);
+    return false;
+  }
+  return true;
+}
+async function drawCard(){
+  if(busy||waiting||modalOpen||drawn.length>=3||!deck.length||finalDone)return;
+  if(drawn.length===0&&!gateOK())return;
+  busy=true;
+  if(forcedNext){const fi=deck.findIndex(x=>x.id===forcedNext.id);if(fi>=0)deck.push(deck.splice(fi,1)[0]);}
+  const c=deck.pop();c.rev=Math.random()<.35;
+  if(forcedNext&&forcedNext.id===c.id){const o=String(forcedNext.o||'random').toLowerCase();if(o==='upright')c.rev=false;else if(o==='reversed')c.rev=true;forcedNext=null;}
+  const k=drawn.length;drawn.push(c);c.slot=k;c.state='flying';c.anim=true;c.hov=0;
+  restack();refreshUI();
+  ensureTex(c);sfx('flip',.5);
+  const a=c.outer.position.clone(),b=slotPos(k),ry0=c.outer.rotation.y,ry1=c.rev?Math.PI:0;
+  const mk=markers[k];
+  await tween(950,e=>{
+    c.outer.position.set(lerp(a.x,b.x,e),lerp(a.y,b.y,e)+Math.sin(Math.PI*e)*1.9,lerp(a.z,b.z,e));
+    c.outer.rotation.y=lerp(ry0,ry1,e);c.inner.rotation.x=Math.sin(Math.PI*e)*.4;
+    mk.material.opacity=.8*(1-e);keepAboveTable(c);
+  });
+  c.inner.rotation.x=0;c.base.copy(b);c.outer.position.copy(b);c.anim=false;c.state='down';
+  sfx('place',.7);busy=false;refreshUI();
+}
+function revealTarget(){
+  const asp=app.clientWidth/app.clientHeight;
+  const p=L.pitch,dd=L.dist*.5,visH=2*Math.tan(camera.fov*Math.PI/360)*dd,visW=visH*asp;
+  const dir=new V3(0,Math.sin(p),Math.cos(p)),right=new V3(1,0,0),up=new V3(0,Math.cos(p),-Math.sin(p));
+  let s,ox=0,oy=0;
+  if(!L.portrait){s=Math.min(.68*visH/CH,.4*visW/CW);ox=-.17*visW;}
+  else{s=Math.min(.44*visH/CH,.8*visW/CW);oy=.12*visH;}
+  const pos=L.target.clone().add(dir.clone().multiplyScalar(dd)).add(right.multiplyScalar(ox)).add(up.multiplyScalar(oy));
+  return {pos,s,tilt:Math.PI/2-p,dir};
+}
+function typewrite(el,text,done){
+  if(typing)typing.stop();
+  el.textContent='';
+  if(reduce){el.textContent=text;done&&done();return;}
+  el.classList.add('typing');let stop=false,t0=performance.now();
+  const fin=()=>{if(stop)return;stop=true;el.textContent=text;el.classList.remove('typing');typing=null;done&&done();};
+  typing={stop:()=>{stop=true;el.classList.remove('typing');typing=null;},finish:fin};
+  (function step(){if(stop)return;const n=Math.min(text.length,Math.floor((performance.now()-t0)/20));el.textContent=text.slice(0,n);if(n<text.length)requestAnimationFrame(step);else fin();})();
+}
+async function reveal(c){
+  if(busy||waiting||modalOpen)return;
+  busy=true;refreshUI();c.anim=true;c.hov=0;
+  const first=!c.seen;
+  await ensureTex(c);
+  const R=revealTarget(),a=c.outer.position.clone();
+  c.state='reveal';
+  revealLight.position.copy(R.pos).add(R.dir.clone().multiplyScalar(2.2));
+  await tween(750,e=>{
+    c.outer.position.set(lerp(a.x,R.pos.x,e),lerp(a.y,R.pos.y,e)+Math.sin(Math.PI*e)*.6,lerp(a.z,R.pos.z,e));
+    c.outer.rotation.x=R.tilt*e;c.outer.scale.setScalar(lerp(1,R.s,e));revealLight.intensity=1.8*e;keepAboveTable(c);
+  });
+  if(first){
+    sfx('flip',.8);
+    await tween(800,e=>{c.inner.rotation.z=Math.PI*(1-e);c.outer.position.y=R.pos.y+Math.sin(Math.PI*e)*.35;c.faceMat.emissiveIntensity=.5*Math.sin(Math.PI*e*.9)+.12*e;});
+    c.seen=true;sfx('reveal',.6);burst(R.pos.clone().add(R.dir.clone().multiplyScalar(.3)));
+  }
+  c.faceMat.emissiveIntensity=.1;
+  playVoice(c.id);
+  const k=c.slot,d=c.d;
+  $('iPos').textContent=POS[k];
+  $('iName').textContent=d.name;
+  $('iMeta').innerHTML=(c.id<22?ROMAN[c.id]+' &middot; ':'')+d.elemental_suit+(c.rev?'<span class="tag r">Reversed</span>':'<span class="tag">Upright</span>');
+  info.classList.remove('done');info.classList.add('on');
+  waiting=true;busy=false;refreshUI();setHint('');
+  typewrite($('iText'),c.rev?d.reversed:d.upright,()=>info.classList.add('done'));
+  await new Promise(r=>{contRes=r;});
+  contRes=null;waiting=false;busy=true;refreshUI();
+  if(typing)typing.stop();
+  info.classList.remove('on','done');stopVoice();
+  const b=slotPos(k),from=c.outer.position.clone(),sc=c.outer.scale.x,tl=c.outer.rotation.x;
+  await tween(650,e=>{
+    c.outer.position.set(lerp(from.x,b.x,e),lerp(from.y,b.y,e)+Math.sin(Math.PI*e)*.5,lerp(from.z,b.z,e));
+    c.outer.rotation.x=tl*(1-e);c.outer.scale.setScalar(lerp(sc,1,e));revealLight.intensity=1.8*(1-e);c.faceMat.emissiveIntensity=.1*(1-e);keepAboveTable(c);
+  });
+  c.outer.rotation.x=0;c.outer.scale.setScalar(1);c.outer.position.copy(b);c.faceMat.emissiveIntensity=0;revealLight.intensity=0;
+  c.base.copy(b);c.anim=false;c.state='up';sfx('place',.5);
+  busy=false;refreshUI();
+  if(!questionAsked&&!finalDone){busy=true;refreshUI();await askQuestion();busy=false;refreshUI();}
+  if(allSeen()&&!finalDone&&!finalRunning)finalSynthesis();
+}
+function cont(){if(typing&&typing.finish){typing.finish();return;}if(contRes)contRes();}
+
+/* ---------- the revelation (full reading) ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const REVEAL_CHAR_MS=Math.round(18/(ORA.revealSpeed||.7));
+const isCJK=t=>/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(t);
+function formatNarrative(text){
+  const clean=String(text).replace(/[ \t]+/g,' ').trim();
+  const cjk=isCJK(clean);
+  const ellipsis=last=>last.replace(/[.!?\u3002\uff01\uff1f]+([\"'\u201d\u2019\u300d\u300f\uff09)]*)$/,cjk?'\u2026\u2026$1':' ...$1');
+  if(/\n\s*\n/.test(clean)){const paras=clean.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);paras[paras.length-1]=ellipsis(paras[paras.length-1]);return paras.join('\n\n');}
+  const sentences=(clean.replace(/\s*\n\s*/g,' ').match(/[^.!?\u3002\uff01\uff1f]+[.!?\u3002\uff01\uff1f]+[\"'\u201d\u2019\u300d\u300f\uff09)]*|[^.!?\u3002\uff01\uff1f]+$/g)||[clean]).map(x=>x.trim()).filter(Boolean);
+  if(!sentences.length)return clean;
+  sentences[sentences.length-1]=ellipsis(sentences[sentences.length-1]);
+  const paras=[];for(let i=0;i<sentences.length;i+=2)paras.push(sentences.slice(i,i+2).join(cjk?'':' '));
+  return paras.join('\n\n');
+}
+function oracleCards(){return drawn.map(c=>Object.assign({},c.d,{isReversed:c.rev}));}
+function setRevNote(){$('rNote').textContent=[lastNote,voiceNote].filter(Boolean).join(' ');}
+if(TV)TV.setNoteSink(m=>{voiceNote=m;if(revState&&revState.phase==='ready')setRevNote();});
+function openRev(){
+  const rc=$('rCards');rc.innerHTML='';
+  drawn.forEach((c,i)=>{const sp=document.createElement('span'),b=document.createElement('b');b.textContent=c.d.name;sp.append(POS[i]+' \u00b7 ',b,' ('+(c.rev?'Reversed':'Upright')+')');rc.appendChild(sp);});
+  $('rOver').classList.remove('inst');
+  $('rOver').innerHTML='<div class="think"><i></i><i></i><i></i><span>The Oracle is weaving your timeline...</span></div>';
+  $('rNote').textContent='';$('rHint').classList.remove('show');$('rScroll').scrollTop=0;
+  voiceNote='';readingOpen=true;revState={phase:'loading'};
+  $('reading').classList.add('on');try{$('reading').focus({preventScroll:true});}catch(e){}refreshUI();
+}
+function showRevText(text,instant){
+  return new Promise(resolve=>{
+    const over=$('rOver');over.innerHTML='';over.classList.toggle('inst',!!(instant||reduce));
+    const cjk=isCJK(text),ms=REVEAL_CHAR_MS*(cjk?1.6:1),toks=[];let acc=0;
+    text.split(/\n\s*\n/).forEach(par=>{
+      const p=document.createElement('p');p.style.margin='0 0 14px';
+      (cjk?Array.from(par):(par.match(/\S+\s*/g)||[])).forEach(w=>{const s=document.createElement('span');s.className='t';s.textContent=w;p.appendChild(s);toks.push({el:s,at:acc*ms});acc+=w.length;});
+      acc+=8;over.appendChild(p);
+    });
+    let t0=performance.now(),i=0,done=false,raf=0;
+    const ready=()=>{revState.phase='ready';revState.readyAt=performance.now()+350;setRevNote();$('rHint').classList.add('show');};
+    const fin=()=>{if(done)return;done=true;cancelAnimationFrame(raf);over.classList.add('inst');toks.forEach(t=>t.el.classList.add('on'));ready();};
+    function tick(now){
+      if(done)return;const e=now-t0;
+      while(i<toks.length&&toks[i].at<=e){toks[i].el.classList.add('on');i++;}
+      $('rScroll').scrollTop=$('rScroll').scrollHeight;
+      if(i>=toks.length){done=true;ready();}else raf=requestAnimationFrame(tick);
+    }
+    revState={phase:'typing',finish:fin,resolve,readyAt:0};
+    if(instant||reduce)fin();else raf=requestAnimationFrame(tick);
+  });
+}
+function onRevClick(){
+  if(!revState)return;
+  if(revState.phase==='typing'){revState.finish();return;}
+  if(revState.phase==='ready'&&performance.now()>=revState.readyAt)closeRev();
+}
+function closeRev(){
+  if(!revState)return;const done=revState.resolve;revState=null;readingOpen=false;
+  $('reading').classList.remove('on');refreshUI();if(done)done();
+}
+$('reading').addEventListener('click',onRevClick);
+async function finalSynthesis(){
+  if(finalRunning||finalDone)return;
+  finalRunning=true;busy=true;refreshUI();
+  sfx('reveal',.6);setHint('');
+  openRev();
+  let res;
+  try{res=await ORA.read(oracleCards(),question);}catch(e){res={text:localReading(oracleCards(),question),source:'local',note:'The Oracle could not be reached, so this is the basic reading.'};}
+  lastReading=res;lastNote=res.note||'';
+  const lang=ORA.getLanguage?ORA.getLanguage():'en',speaks=!!(TV&&ORA.live);
+  if(speaks&&lang==='en'&&res.source!=='ai')lastNote=[lastNote,'English voice is available for successful AI readings only.'].filter(Boolean).join(' ');
+  if(speaks&&lang==='en'&&res.source==='ai'&&!muted){
+    const t0=performance.now();
+    const started=await Promise.race([TV.speak(res.text),sleep(35000).then(()=>null)]);
+    if(started===true)await sleep(2500);else{const rem=2500-(performance.now()-t0);if(rem>0)await sleep(rem);}
+  }
+  await showRevText(formatNarrative(res.text),false);
+  finalDone=true;finalRunning=false;busy=false;refreshUI();
+}
+function rereadRevelation(){
+  if(revState||!lastReading||busy||waiting||modalOpen)return;
+  openRev();
+  const lang=ORA.getLanguage?ORA.getLanguage():'en';
+  if(TV&&ORA.live&&lang==='en'&&lastReading.source==='ai'&&!muted)void TV.speak(lastReading.text);
+  showRevText(formatNarrative(lastReading.text),true);
+}
+async function copyRevelation(){
+  const lines=drawn.map((c,i)=>'['+POS[i]+'] '+c.d.name+' ('+(c.rev?'Reversed':'Upright')+'). "'+(c.rev?c.d.reversed:c.d.upright)+'"');
+  if(!lines.length){toast('Draw three cards first.');return;}
+  const cat=question&&catList().find(x=>x.id===question.categoryId);
+  if(cat)lines.unshift('Question ('+cat.label+')'+(question.text?': '+question.text:''),'');
+  if(lastReading)lines.push('',formatNarrative(lastReading.text));
+  const t=lines.join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Copied');}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied');}catch(_){toast('Select and copy failed');}ta.remove();}
+}
+bRead.onclick=rereadRevelation;bCopy.onclick=copyRevelation;bNew.onclick=()=>newReading();
+
+/* ---------- oracle chooser (preview page only; the live site uses its own access window) ---------- */
+function openOracle(){
+  $('orMsg').textContent='';
+  const live=!!ORA.live;
+  $('orHouseTag').style.display=live?'none':'';$('orOwnTag').style.display=live?'none':'';
+  $('orHouse').disabled=!live;$('orKey').disabled=!live;$('orSave').disabled=!live;
+  $('oracle').classList.add('on');modalOpen=true;refreshUI();
+}
+function closeOracle(){$('oracle').classList.remove('on');modalOpen=false;oraPill();refreshUI();}
+$('orLocal').onclick=()=>{if(ORA.setMode)ORA.setMode('local');closeOracle();};
+$('orHouse').onclick=()=>{if(ORA.setMode)ORA.setMode('owner');closeOracle();};
+$('orSave').onclick=async()=>{const r=await ORA.saveKey($('orKey').value);if(r&&r.ok)closeOracle();else $('orMsg').textContent=(r&&r.message)||'That key did not work.';};
+$('oracle').addEventListener('click',e=>{if(e.target===$('oracle'))closeOracle();});
+
+async function newReading(){
+  if(busy||waiting||modalOpen)return;
+  if(revState)closeRev();
+  if(TV)TV.clear();stopVoice();
+  question=null;questionAsked=false;finalDone=false;finalRunning=false;lastReading=null;lastNote='';voiceNote='';forcedNext=null;
+  await gatherAll();
+  await shuffleAnim();
+  refreshUI();
+}
+function primary(){
+  if(waiting){cont();return;}
+  if(busy||modalOpen)return;
+  if(drawn.length<3)drawCard();
+}
+
+/* ---------- input ---------- */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+let tmx=0,tmy=0,mx=0,my=0,hovered=null;
+function pick(ev){
+  const r=renderer.domElement.getBoundingClientRect();
+  mouse.set(((ev.clientX-r.left)/r.width)*2-1,-((ev.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(mouse,camera);
+  const list=[];
+  if(deck.length)deck[deck.length-1].meshes.forEach(m=>list.push(m));
+  drawn.forEach(c=>{if(c.state==='down'||c.state==='up')c.meshes.forEach(m=>list.push(m));});
+  const hit=ray.intersectObjects(list,false)[0];
+  return hit?hit.object.userData.card:null;
+}
+renderer.domElement.addEventListener('pointermove',ev=>{
+  const r=renderer.domElement.getBoundingClientRect();
+  tmx=((ev.clientX-r.left)/r.width-.5)*2;tmy=((ev.clientY-r.top)/r.height-.5)*2;
+  if(busy||waiting||modalOpen){hovered=null;renderer.domElement.style.cursor='default';return;}
+  hovered=pick(ev);renderer.domElement.style.cursor=hovered?'pointer':'default';
+});
+renderer.domElement.addEventListener('pointerleave',()=>{hovered=null;});
+renderer.domElement.addEventListener('click',ev=>{
+  if(waiting){cont();return;}
+  if(busy||modalOpen)return;
+  const c=pick(ev);if(!c)return;
+  if(c.state==='deck')drawCard();
+  else if(c.state==='down'||c.state==='up')reveal(c);
+});
+bDraw.addEventListener('pointermove',e=>{const r=bDraw.getBoundingClientRect();bDraw.style.setProperty('--mx',(e.clientX-r.left)+'px');bDraw.style.setProperty('--my',(e.clientY-r.top)+'px');});
+bDraw.onclick=()=>drawCard();
+bShuffle.onclick=()=>{if(finalDone)return;if(drawn.length)newReading();else shuffleAnim();};
+$('iNext').onclick=()=>{if(contRes){if(typing){typing.finish();}contRes();}};
+addEventListener('keydown',e=>{
+  if(e.target&&(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')&&e.key!=='Escape')return;
+  if(e.target&&e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if(e.key==='Escape'){if($('oracle').classList.contains('on'))closeOracle();else if(askRes)finishAsk(null);else if(revState)onRevClick();else cont();return;}
+  if(revState&&(e.key===' '||e.key==='Enter')){e.preventDefault();onRevClick();return;}
+  if(modalOpen)return;
+  if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!waiting&&!busy&&drawn.length>=3){const n=drawn.find(c=>!c.seen);if(n)reveal(n);}else primary();}
+  else if(e.key==='s'||e.key==='S'){if(drawn.length)newReading();else shuffleAnim();}
+});
+
+/* ---------- loop ---------- */
+function updateCamera(){
+  const k=reduce?0:1;mx+=(tmx*k-mx)*.04;my+=(tmy*k-my)*.04;
+  const p=L.pitch+my*.035,yaw=mx*.08,d=L.dist;
+  shift+=(shiftT-shift)*.06;
+  const tg=new V3(L.target.x+(L.portrait?0:shift*(1.65+.31*L.visW)),L.target.y,L.target.z+(L.portrait?shift*2.3:0));
+  camera.position.set(tg.x+Math.sin(yaw)*Math.cos(p)*d,tg.y+Math.sin(p)*d,tg.z+Math.cos(yaw)*Math.cos(p)*d);
+  camera.lookAt(tg);
+}
+let last=performance.now(),lastDraw=0;
+function frame(now){
+  if(GFX.light&&now-lastDraw<30){requestAnimationFrame(frame);return;}
+  lastDraw=now;
+  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+  stepTweens(now);
+  candles.forEach(c=>{
+    const f=.5+.25*Math.sin(t*9+c.seed)+.15*Math.sin(t*23.7+c.seed*2.1)+.1*Math.sin(t*41+c.seed*.7);
+    c.light.intensity=c.base*(.8+f*.45);
+    c.flame.scale.set(.46+f*.1,.85+f*.28,1);c.flame.position.x=Math.sin(t*5+c.seed)*.012;
+    c.glow.material.opacity=.6+f*.45;const sc=3.8+f*.9;c.glow.scale.set(sc,sc,1);
+  });
+  const mpa=moteGeo.attributes.position.array;
+  for(let i=0;i<MOTES;i++){const v=mv[i];mpa[i*3]+=(v[0]+Math.sin(t*.4+i)*.05)*dt;mpa[i*3+1]+=v[1]*dt;mpa[i*3+2]+=(v[2]+Math.cos(t*.3+i)*.05)*dt;if(mpa[i*3+1]>7.5){mpa[i*3+1]=.3;mpa[i*3]=(Math.random()-.5)*20;mpa[i*3+2]=(Math.random()-.5)*16;}}
+  moteGeo.attributes.position.needsUpdate=true;
+  if(sparkLife>0){sparkLife-=dt*.9;for(let i=0;i<SP;i++){spV[i*3+1]-=1.2*dt;spP[i*3]+=spV[i*3]*dt;spP[i*3+1]+=spV[i*3+1]*dt;spP[i*3+2]+=spV[i*3+2]*dt;spV[i*3]*=.985;spV[i*3+1]*=.985;}spGeo.attributes.position.needsUpdate=true;spMat.opacity=Math.max(0,sparkLife);}
+  const top=deck.length?deck[deck.length-1]:null;
+  [top,...drawn].forEach(c=>{
+    if(!c||c.anim)return;
+    const want=(hovered===c&&!busy&&!waiting&&!modalOpen)?1:0;c.hov+=(want-c.hov)*Math.min(1,dt*10);
+    c.outer.position.y=c.base.y+c.hov*.16;c.outer.rotation.x=-c.hov*.06;
+    if(c.hov>.01)keepAboveTable(c);
+  });
+  markers.forEach((m,i)=>{if(i===drawn.length&&!busy&&!waiting&&drawn.length<3&&!modalOpen){m.material.opacity=.55+.3*Math.sin(t*2.4);}});
+  if(GFX.light){const lowest=deck.length?deck[Math.max(0,deck.length-VIS)]:null;
+    for(let i=0;i<cards.length;i++){const c=cards[i];const on=c.outer.visible&&(c.state!=='deck'||c===lowest||c.anim);
+      if(on){const h=Math.max(0,c.outer.position.y);c.blob.visible=true;c.blob.position.set(c.outer.position.x+.05+h*.12,.003,c.outer.position.z-.04-h*.1);c.blob.rotation.z=-c.outer.rotation.y;c.blob.material.opacity=Math.max(.12,.55-h*.3);}
+      else c.blob.visible=false;}}
+  updateCamera();
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- graphics quality: Light (default) or Full ---------- */
+const GFX={light:true};
+try{GFX.light=localStorage.getItem('tt_gfx')!=='full';}catch(e){}
+function applyGfx(){
+  const full=!GFX.light;
+  renderer.setPixelRatio(full?Math.min(window.devicePixelRatio||1,2):1);
+  renderer.shadowMap.enabled=full;
+  candles.forEach((c,i)=>{if(i===1)c.light.castShadow=full;});
+  scene.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);}});
+  moteGeo.setDrawRange(0,full?MOTES:80);
+  cards.forEach(c=>{if(full){c.blob.visible=false;}});
+  $('gfxTxt').innerHTML='Graphics: <b>'+(full?'Full':'Light')+'</b>';
+  resize();
+}
+$('gfx').onclick=()=>{GFX.light=!GFX.light;try{localStorage.setItem('tt_gfx',GFX.light?'light':'full');}catch(e){}applyGfx();toast(GFX.light?'Light graphics: easier on your graphics card':'Full graphics: shadows and sharper detail');};
+applyGfx();restack();refreshUI();
+requestAnimationFrame(frame);
+setTimeout(()=>{$('loadnote').classList.add('off');},450);
+if(TV)TV.start();
+window.Controller={
+  init(){},typewriterDialogue:m=>toast(m),
+  onAccessChosen(mode){const t=ORA.tokens?ORA.tokens():null;toast(mode==='own'?'Your key is set. Draw three cards for as many readings as you wish.':mode==='owner'?'The house Oracle will read for you'+(t?'. '+t.left+'/'+t.max+' daily tokens; each reading costs 1.':'.'):'Basic readings enabled.');oraPill();},
+  drawNext(){if(waiting){cont();return true;}if(busy||modalOpen)return false;if(drawn.length<3){drawCard();return true;}const n=drawn.find(c=>!c.seen);if(n){reveal(n);return true;}return false;},
+  reset:()=>newReading(),
+  setForcedNext(id,o){forcedNext=id==null?null:{id:id,o:o||'random'};},
+  isBusy:()=>busy,isComplete:()=>finalDone,isAsking:()=>!!askRes,isRevelationOpen:()=>!!revState,
+  debugDismissRevelation(){if(!revState)return;if(revState.phase==='typing')revState.finish();else if(revState.phase==='ready')closeRev();},
+  debugAnswerQuestion(){if(!askRes)return false;finishAsk({categoryId:catList()[0].id,text:'Debug question: what should I focus on?'});return true;},
+  cardsDrawn:()=>drawn.length
+};
+window.__tarot={GFX,applyGfx,drawCard,reveal,cont,newReading,askQuestion,finishAsk,finalSynthesis,rereadRevelation,onRevClick,openOracle,get finalDone(){return finalDone;},get revState(){return revState;},get deck(){return deck;},get drawn(){return drawn;},cards,
+  screenOf(c){const v=c.outer.position.clone().project(camera);const r=renderer.domElement.getBoundingClientRect();return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height};}};
+})();
+</script>
+
+<script>if(window.Backend&&Backend.init)Backend.init();if(window.OracleAccess)OracleAccess.init();</script>
+<script src="whats-new.js"></script>
+<script src="debug-menu.js"></script>
+</body></html>

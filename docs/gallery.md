@@ -1,5 +1,7 @@
 # Gallery
 
+New media intake rules are in [`update to post folder/AGENTS.md`](../update%20to%20post%20folder/AGENTS.md).
+
 ## Where things are
 | What | Where |
 |------|-------|
@@ -16,8 +18,8 @@
 4. OST only: also append `"post/file.webm"` to the END of `ost` (it becomes the next OST number).
 5. Run `python tools/make-thumbs.py` (needs ffmpeg).
 6. Check that `src` matches the file you added. Open both pages.
-7. Commit `data/`, `post/` and push to `main` (this publishes the site).
-8. Rename the source file with the `(p)_` prefix.
+7. Commit `data/` and `post/` only when the task guide authorizes the media push; pushing to `main` publishes the site.
+8. After publication is confirmed, rename the source file with the `(p)_` prefix.
 
 ## Fields
 - `type`: `image` or `video` (these drive the Image and Video filters).
