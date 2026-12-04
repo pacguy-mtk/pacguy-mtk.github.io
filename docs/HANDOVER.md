@@ -16,4 +16,5 @@ Updated 2026-12-04. Current work: Tarot v0.9.5 beta and site v2.3.
 ## Media and release
 - `update to post folder/202612030636(1)_1.webm` is 25,334,880 bytes (about 25.3 MB). The current push guide excludes videos/large media, so it is not part of this code push and remains unmarked in the staging folder.
 - Root `AGENTS.md` requires a feature update to What's New in the same commit and a branch-based push. User authorized direct push to `main`; requested commit message: `fix tarot misc, etc`.
-- Work is on `codex/tarot-v095-final`, based on the latest fetched `origin/main`. Push outcome will be recorded here after release.
+- Commit `f0d31a7` (`fix tarot misc, etc`) was pushed to `main` on 2026-12-04. GitHub Actions Build HTML with API Keys run #211 completed successfully. The live Tarot URL shows the 3D table and v0.9.5 beta; the live room shows v2.3 with v2.2.1 listed below v2.2. The classic footer shows Current ver: 2.3.
+- The follow-up handover note is on `codex/tarot-v095-final`; its push records this deployment verification.
