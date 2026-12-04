@@ -2,6 +2,12 @@
 
 Updated 2026-12-04. Current work: Tarot v0.9.5 beta and site v2.3.
 
+## Current task (not published)
+- Added `202612030636(1)_1_1.webm` as the newest gallery entry and next OST track. The source is 22,016,339 bytes; the web copy is 10,647,316 bytes (960×540, 2:15, with audio). Generated its room thumbnail.
+- Moved the v2.2.1 What's New content into the v2.2 entry as a nested subsection and extended the v2.2 date through Dec 3.
+- `node --check` passed for the edited data and room What's New scripts; `git diff --check` passed. `tools/make-thumbs.py` completed with 71 thumbnails. Inspected a representative source/output frame; image quality looked similar.
+- Required local browser verification passed on Dec 5 using an elevated server bound to `0.0.0.0`: `room.html?mode=room` loaded with the gallery drawer and new OST item, and `index.html?mode=classic` loaded with the new item first. The server logged successful requests for the new media thumbnail and gallery data. The only observed request warning was the existing missing `css/fa-subset.css`; no new page errors were observed. Ready to publish.
+
 ## Changes
 - Replaced the Tarot entry page with the 3D table release; added `tarot/tarot-voice.js` and updated the Oracle bridge/access styling. Retired the old 2D controller and theme files.
 - Tarot What's New now describes v0.9.5 beta. Site What's New starts with v2.3, “Tarot 3D environment”; v2.2.1 remains under v2.2.

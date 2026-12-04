@@ -2,6 +2,7 @@
    Keep it strict JSON after "window.GALLERY =" (double quotes, no comments, no trailing commas). */
 window.GALLERY = {
 "items": [
+  {"title": "202612030636(1)_1_1", "context": "Video clip", "src": "post/202612030636(1)_1_1.webm", "type": "video", "category": "ai-generated", "date": "2026-12"},
   {"title": "202611261903", "context": "Video clip", "src": "post/202611261903.webm", "type": "video", "category": "ai-generated", "date": "2026-11"},
   {"title": "202611252341", "context": "Video clip", "src": "post/202611252341.webm", "type": "video", "category": "ai-generated", "date": "2026-11"},
   {"title": "202611220432", "context": "Video clip", "src": "post/202611220432.webm", "type": "video", "category": "ai-generated", "date": "2026-11"},
@@ -107,6 +108,7 @@ window.GALLERY = {
   "post/202611220407.webm",
   "post/202611220432.webm",
   "post/202611252341.webm",
-  "post/202611261903.webm"
+  "post/202611261903.webm",
+  "post/202612030636(1)_1_1.webm"
 ]
 };
