@@ -16,6 +16,26 @@
 
   const CHANGELOG = [
     {
+      version: '0.9.5', title: '3D tarot table', date: 'Dec 3, 2026',
+      summary: 'Tarot moves into a candlelit 3D room. Everything you knew is still here, now on a table you can almost touch.',
+      groups: [
+        { type: 'new', items: [
+          '<strong>3D table:</strong> shuffle, draw and turn your three cards on a candlelit reading table. It replaces the old flat layout.',
+          '<strong>Still all here:</strong> ask your question after the first card, pick your reading language, hear the card voices, and get the full reading with the Oracle\'s voice.',
+          '<strong>Reading:</strong> the revelation appears in the centre, word by word. Read it again, copy it, or start a new reading anytime.'
+        ]},
+        { type: 'visual', items: [
+          '<strong>New look:</strong> soft plum colours, gold buttons and a pearl Draw button that glows as you hover.',
+          '<strong>Minor Arcana</strong> now show the classic suit symbols.'
+        ]},
+        { type: 'upgrades', items: [
+          '<strong>Animations:</strong> smoother shuffle, draw and flip, with gentle text fade-in.',
+          '<strong>Phone and desktop:</strong> the layout, camera and buttons are tuned for both screens.',
+          '<strong>Graphics: Light or Full.</strong> Light is the default and is gentle on your graphics card; switch to Full for shadows and sharper detail.'
+        ]}
+      ]
+    },
+    {
       version: '0.9.4', title: 'Voice optimization & live TTS', date: 'Nov 28, 2026',
       summary: 'English voice synthesis is verified and live. TTS API service active for 30 days starting Nov 28, 2026.',
       groups: [

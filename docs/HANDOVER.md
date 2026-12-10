@@ -1,42 +1,26 @@
-# Handover for the next AI agent
+# Handover
 
-Updated 2026-11-28. The owner is not an engineer: explain changes in plain words and say how to check them.
+Updated 2026-12-04. Current work: Tarot v0.9.5 beta and site v2.3.
 
-## Status (v2.2.1 & Tarot v0.9.4)
-- **What's new:** `whats-new.patch` has been applied and merged. A `v2.2 What's new` button sits beside the ZJ logo in `room.html`, showing updates from v2.2.1 down to v1.0.
-- **Tarot TTS Voice (v0.9.4):** Voice synthesis is fully working and verified. The Cloudflare Worker `tarotgemini-tts-proxy` (`backbackbacktrowtow`) mirrors Lumie's logic, uses voice `RrBVfXatVwccQ1SY`, and has an active Gradium service key `TAROT_VAPI_KEY` (30-day window starting 28/11/2026). Client-side race timeouts, markdown syntax cleaning, and autoplay unlock fallbacks were resolved.
-- **Human vibe coding & multi-agent learning:** Fixes were guided by human direction to use Lumie as the study model, working collaboratively across AI agent sessions.
+## Current task (not published)
+- Added `202612030636(1)_1_1.webm` as the newest gallery entry and next OST track. The source is 22,016,339 bytes; the web copy is 10,647,316 bytes (960×540, 2:15, with audio). Generated its room thumbnail.
+- Moved the v2.2.1 What's New content into the v2.2 entry as a nested subsection and extended the v2.2 date through Dec 3.
+- `node --check` passed for the edited data and room What's New scripts; `git diff --check` passed. `tools/make-thumbs.py` completed with 71 thumbnails. Inspected a representative source/output frame; image quality looked similar.
+- Required local browser verification passed on Dec 5 using an elevated server bound to `0.0.0.0`: `room.html?mode=room` loaded with the gallery drawer and new OST item, and `index.html?mode=classic` loaded with the new item first. The server logged successful requests for the new media thumbnail and gallery data. The only observed request warning was the existing missing `css/fa-subset.css`; no new page errors were observed. Commit `e04e0cd` was pushed to `main` after rebasing onto the latest remote tip. The staging source was renamed to `(p)_202612030636(1)_1_1.webm` after publication.
 
-## What changed in this update
-- `room.html`: a `v2.2 What's new` button beside the ZJ logo (only `v2.2` on very narrow screens).
-- `data/whats-new.js` (the text), `js/room/whats-new.js` (the window), styles at the end of `css/room.css`.
-- `tarot/whats-new.js`: v0.9.4 live voice synthesis release note.
-- `docs/voice.md`: comprehensive resolution and study case.
-- `AGENTS.md`: big updates must be added to What's new.
+## Changes
+- Replaced the Tarot entry page with the 3D table release; added `tarot/tarot-voice.js` and updated the Oracle bridge/access styling. Retired the old 2D controller and theme files.
+- Tarot What's New now describes v0.9.5 beta. Site What's New starts with v2.3, “Tarot 3D environment”; v2.2.1 remains under v2.2.
+- Converted the supplied v2.2 screenshot to `version/v2.2.webp`, linked it in the What's New entry and footer, and updated the classic footer's current version to v2.3. Kept the source PNG.
+- Simplified README and stale Tarot/site/ideas notes; clarified voice troubleshooting as historical. Kept all Markdown files that are linked by the project guides or useful beside their code. Root `AGENTS.md` remains unchanged. Added media drop-folder instructions.
 
-## Test
-Serve locally (`python -m http.server`), open `room.html?mode=room`:
-- The button sits beside ZJ, with a dot until opened once.
-- The window lists v2.2 down to v1.0; each older entry shows its screenshot.
-- Close button, Escape and clicking outside all close it. Check desktop and a landscape phone.
-- Gallery, radio and Lumie still work; no new console errors.
+## Checks
+- `node --check` passed for `data/whats-new.js`, `tarot/whats-new.js`, `tarot/oracle-bridge.js`, and `tarot/tarot-voice.js`; `git diff --check` passed.
+- Local browser: Tarot 3D page, question categories and language list, three-card flow, automatic revelation, read-again/new-reading, Light/Full, What's New, and debug menu checked. The local house Oracle is not configured; it fell back to a basic reading without using a token. AI voice and clipboard copy were not exercised.
+- Local `room.html?mode=room` and `index.html?mode=classic` loaded. No console errors observed; the local classic page showed browser autoplay warnings during automated preview.
 
-## For the owner to check
-Dates and wording for v1.0 to v1.4 were estimated from the activity log and the screenshots in `version/`.
-
-## Not done yet, in order
-1. API keys (`docs/SECURITY-keys.md`). Owner has postponed it.
-2. Split the room's JavaScript into `js/room/`, one part per commit (gallery, then radio, then chat), testing each.
-   The key placeholder lines must stay in `room.html`, or `build.yml` must change in the same commit
-   (it fails the deploy if a placeholder is missing).
-3. Split `script.js` into `js/classic/` the same way, with the same rule for its placeholders.
-4. Lumie's `search_site` tool checks `typeof BENTO_ITEMS`, but that variable is local to `initBento`,
-   so gallery items are probably never searched. Using `window.GALLERY.items` there should fix it; test it.
-5. Media size (`docs/gallery.md`). Later: host videos outside the repo.
-6. `room.html` and `index.html` request `css/fa-subset.css`, which is not in the repo (already so before this update). Icons load from the
-   CDN fallback after a 404. Either add the file or link the CDN directly.
-
-## Decided against, for now
-Moving `room-layers/`, `voice/`, `pet/`, `version/` into `assets/`: many paths to change for little benefit.
-`post/` and `tarot/` stay where they are. The two READMEs inside `tarot/*-proxy/` stay beside their code
-(changing anything in `gradium-tts-proxy/` triggers a Worker redeploy).
+## Media and release
+- `update to post folder/202612030636(1)_1.webm` is 25,334,880 bytes (about 25.3 MB). The current push guide excludes videos/large media, so it is not part of this code push and remains unmarked in the staging folder.
+- Root `AGENTS.md` requires a feature update to What's New in the same commit and a branch-based push. User authorized direct push to `main`; requested commit message: `fix tarot misc, etc`.
+- Commit `f0d31a7` (`fix tarot misc, etc`) was pushed to `main` on 2026-12-04. GitHub Actions Build HTML with API Keys run #211 completed successfully. The live Tarot URL shows the 3D table and v0.9.5 beta; the live room shows v2.3 with v2.2.1 listed below v2.2. The classic footer shows Current ver: 2.3.
+- The follow-up handover note is on `codex/tarot-v095-final`; its push records this deployment verification.

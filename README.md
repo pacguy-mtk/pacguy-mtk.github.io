@@ -1,14 +1,11 @@
-# ZiJun Hub (3D Room & Classic)
+# ZiJun Hub
 
-Personal site on GitHub Pages with two modes:
-- **3D Room (`room.html`)**: Cozy night desk. Since v2.2 it is a pre-rendered artwork split into depth layers (parallax) with animated effects, drawn with three.js. Interactive objects: PC Gallery (green ring), Radio OST, Systems dock, Lumie chatbot, Tarot, Ko-fi mug, Contact phone. Landscape only on phones.
-- **Classic Hub (`index.html`)**: 01 The Hub (AI ask bar) / 02 Tarot Divination beta (`tarot/`) / 03 Gallery (`post/`) / 04 Systems & Contact.
+A personal website and a training ground for indie game development. I love making games—let’s see what I can do.
 
-Mode switch preference is remembered via `localStorage.zj_mode`, with URL overrides `?mode=room` and `?mode=classic`.
-Start with `AGENTS.md`; all notes are in `docs/`.
+- **3D Room** (`room.html`): the interactive desk, gallery, radio, Lumie and contact links.
+- **Classic site** (`index.html`): the portfolio in a simple scrolling layout.
+- **Tarot** (`tarot/`): the v0.9.5 beta candlelit 3D card-reading environment.
 
-## Note: Blender is required for the best three.js visuals
-Hand-written three.js (shapes built in code) can only look so good: it looked "basic" next to a rendered image. To reach the best visual quality with three.js
-(real 3D objects, correct lighting, soft shadows, reflections, objects that look solid from every side), the scene has to be **modelled and lit in Blender**
-(or a similar 3D tool) and then exported (glTF with baked lighting and textures) into three.js.
-v2.2 gets the rendered look without Blender by using a pre-rendered artwork split into depth layers. A true 3D version later will need Blender.
+GitHub Pages publishes from `main`. Read `AGENTS.md` before changing the site; focused guides are in `docs/`.
+
+The room uses layered artwork for its depth effect. Future scenes that need solid objects and real lighting can be modelled in Blender and brought into three.js. As the media grows, the site may eventually point visitors to a new repo through a redirector.

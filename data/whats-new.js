@@ -3,16 +3,15 @@
    Tags: new, visual, upgrade, fix. "image" is optional (a screenshot in version/). */
 window.WHATS_NEW = [
   {
-    version: '2.2.1', title: 'Performance & voice optimization', date: 'Nov 28, 2026',
-    summary: 'Voice synthesis optimization, tarot audio fixes, and What\'s new window.',
+    version: '2.3', title: 'Tarot 3D environment', date: 'Dec 4, 2026',
+    summary: 'Tarot opens on a candlelit 3D table.',
     items: [
-      ['upgrade', 'Optimized voice pipeline & audio playback reliability'],
-      ['fix', 'Tarot voice reading now works'],
-      ['new', 'This What\'s new list added beside the logo']
+      ['new', 'A 3D environment for Tarot replaces the old flat layout'],
+      ['visual', 'Choose Light or Full graphics; Light is the default']
     ]
   },
   {
-    version: '2.2', title: 'The cozy room', date: 'Nov 15 – 28, 2026',
+    version: '2.2', title: 'The cozy room', date: 'Nov 15 – Dec 3, 2026', image: 'version/v2.2.webp',
     summary: 'The site becomes a room you can explore, and Lumie finds her voice.',
     items: [
       ['new', 'A cozy desk room, with a switch to the classic site'],
@@ -20,7 +19,16 @@ window.WHATS_NEW = [
       ['new', 'Lumie speaks, and you can talk to her'],
       ['new', 'Tarot readings with voice'],
       ['upgrade', 'Bigger gallery that loads faster']
-    ]
+    ],
+    subversions: [{
+      version: '2.2.1', title: 'Performance & voice optimization', date: 'Nov 28 – Dec 3, 2026',
+      summary: 'Voice synthesis optimization, tarot audio fixes, and What\'s new window.',
+      items: [
+        ['upgrade', 'Optimized voice pipeline & audio playback reliability'],
+        ['fix', 'Tarot voice reading now works'],
+        ['new', 'This What\'s new list added beside the logo']
+      ]
+    }]
   },
   {
     version: '2.1', title: 'Tarot arrives', date: 'Nov 9 – 11, 2026', image: 'version/v2.1.webp',

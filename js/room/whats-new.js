@@ -24,6 +24,10 @@
         + '<small>' + esc(v.date) + '</small></summary><p>' + esc(v.summary) + '</p><ul>'
         + v.items.map(x => '<li><em class="t-' + esc(x[0]) + '">' + (LABEL[x[0]] || esc(x[0])) + '</em>' + esc(x[1]) + '</li>').join('')
         + '</ul>'
+        + (v.subversions || []).map(s => '<section class="wn-subversion"><h3>v' + esc(s.version) + ' · ' + esc(s.title) + '</h3>'
+          + '<small>' + esc(s.date) + '</small><p>' + esc(s.summary) + '</p><ul>'
+          + s.items.map(x => '<li><em class="t-' + esc(x[0]) + '">' + (LABEL[x[0]] || esc(x[0])) + '</em>' + esc(x[1]) + '</li>').join('')
+          + '</ul></section>').join('')
         + (v.image ? '<a href="' + esc(v.image) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(v.image) + '" alt="Screenshot of version ' + esc(v.version) + '"></a>' : '')
         + '</details>').join('')
       + '</div></div>';

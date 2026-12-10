@@ -1,5 +1,7 @@
 # Lumie Push-to-Talk
 
+Tarot English AI-reading voice was verified end-to-end on 2026-11-28. The recorded Gradium service window ends 2026-12-28; check the service before promising continued availability. The troubleshooting notes below include historical failures and their resolution.
+
 `lumie-ptt.js` provides hold-to-talk input for both `room.html` and the classic chat (`index.html` + `script.js`). It is plain browser JavaScript and is loaded before the page code that mounts it.
 
 ## Pipeline
@@ -132,9 +134,9 @@ The updated controller and Worker source are pushed to GitHub. GitHub Actions bu
 
 No API key or secret value belongs in this document or in source control.
 
-## Current incident: live English-reading voice still fails
+## Earlier incident: live English-reading voice failures (resolved)
 
-The user reports that successful AI readings sometimes show an empty-audio `HTTP 502`, fail to decode audio, or produce no voice. Screenshots establish that the text-reading API can succeed while voice playback fails separately. The browser should only invoke speech for a successful AI reading in English; Basic/local readings intentionally do not invoke speech.
+In the Nov 2026 troubleshooting, successful AI readings sometimes showed an empty-audio `HTTP 502`, failed to decode audio, or produced no voice. Screenshots establish that the text-reading API can succeed while voice playback fails separately. The browser should only invoke speech for a successful AI reading in English; Basic/local readings intentionally do not invoke speech.
 
 ### GitHub client logic restored to Lumie's WAV path
 
