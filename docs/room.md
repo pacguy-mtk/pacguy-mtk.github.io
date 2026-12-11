@@ -28,8 +28,9 @@ Rebuild everything from the ComfyUI exports with `python tools/build_room_layers
 | `lumie.webp` | RGBA cropped: Lumie | .275 (the "still" plane, `focusDepth`) |
 | `mug.webp` | RGBA cropped: mug (its steam is drawn in code, there is no steam image) | .33 |
 | `lamp.webp` | RGBA cropped: lamp | .40 |
+| `shadow-<name>.webp` | soft cast and contact shadows for keyboard, radio, lumie, mug, lamp (dark brown + alpha). Made by the build script from each cut-out's outline: light comes from the lamp (upper right), so they fall left and a little toward the viewer, like the shadows painted in the background. Each moves with its object. `CFG.shadowRect` holds their `[x, y, w, h]`; `?sh=0` hides them, `?sh=.5` halves them | same as the object |
 | `welcome-bg.webp` | pre-blurred picture of the finished room for the welcome card | |
-Draw order, back to front: mid, plant, keyboard, radio, rain/bokeh, bulbs/LEDs, Lumie, mug, steam wisps, lamp, then glows and dust.
+Draw order, back to front: mid, shadows, plant, keyboard, radio, rain/bokeh, bulbs/LEDs, Lumie, mug, steam wisps, lamp, then glows and dust.
 Replace the images **together** (same canvas, same alignment). Never replace one alone. The monitor and the old `steam.webp` layers were removed in v2.3.
 
 ## How the depth effect works
