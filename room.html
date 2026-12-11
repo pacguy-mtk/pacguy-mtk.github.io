@@ -851,7 +851,7 @@ const CFG = {
     radio:   { x: 270,  y: 1030, z: 2.0 },
     server:  { x: 620,  y: 1040, z: 2.4 },
     lumie:   { x: 1355, y: 740, z: 2.0 },
-    mug:     { x: 1700, y: 940, z: 2.7 },
+    mug:     { x: 1700, y: 940, z: 2.2 },
     phone:   { x: 1970, y: 990, z: 2.8 },
     tarot:   { x: 2080, y: 1230, z: 1.7 }
   },
@@ -867,6 +867,8 @@ const CFG = {
   panes: [[1475, 10, 1880, 620], [2010, 10, 2480, 625]],   /* window glass areas for rain */
   bokeh: [[1706, 341], [1508, 411], [2179, 369], [2330, 369], [2411, 272], [2036, 551]],
   leds: [[601, 1091, 0x55ff88], [625, 1086, 0x55ff88], [706, 1066, 0xffb347], [731, 1060, 0xffb347]],
+  shadowRect: { keyboard: [682, 954, 848, 356], radio: [0, 950, 552, 372], lumie: [996, 854, 542, 180], lamp: [2214, 988, 440, 156], mug: [1450, 944, 370, 168] },   /* soft shadows on the desk, one per cut-out (same [x, y, w, h] idea as rect) */
+  shadow: +(q.get('sh') || 1),         /* shadow strength 0..1 (also ?sh=0 to turn them off) */
   lampGlow: [2160, 368], lampPool: [2150, 985], radioDial: [416, 988], steamAt: [1690, 858], bubbleAt: [1355, 520],
   lumieFoot: [1355, 940], lumieBtn: [1475, 600]
 };
@@ -915,9 +917,9 @@ function steamTex(seed){
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t;
 }
 
-Promise.all([loadTex('mid.webp'), loadTex('depth.webp'), loadTex('lumie.webp'), loadTex('mug.webp'), loadTex('lamp.webp'), loadTex('radio.webp'), loadTex('keyboard.webp'), loadTex('plant.webp')]).then(start).catch(err => window.__fatal && window.__fatal(err.message + '. Check that the room-layers folder was uploaded.'));
+Promise.all([loadTex('mid.webp'), loadTex('depth.webp'), loadTex('lumie.webp'), loadTex('mug.webp'), loadTex('lamp.webp'), loadTex('radio.webp'), loadTex('keyboard.webp'), loadTex('plant.webp')].concat(Object.keys(CFG.shadowRect).map(n => loadTex('shadow-' + n + '.webp')))).then(start).catch(err => window.__fatal && window.__fatal(err.message + '. Check that the room-layers folder was uploaded.'));
 
-function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant]){
+function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]){
   const GEO = new THREE.PlaneGeometry(IMG_W, IMG_H);
   const fx = [];   /* every effect that should drift with the parallax: { obj, x, y, d } */
   const track = (obj, x, y, d) => { obj.position.set(x - IMG_W / 2, -(y - IMG_H / 2), 0); world.add(obj); const e = { obj, x, y, d, ox: 0, oy: 0 }; fx.push(e); return e; };
@@ -939,6 +941,12 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant]){
   });
   const mid = new THREE.Mesh(GEO, midMat); mid.renderOrder = 0; world.add(mid);
   const layers = {};
+  /* soft shadows on the desk: they sit just above the picture and under every cut-out, and travel with their object */
+  Object.keys(CFG.shadowRect).forEach((n, i) => {
+    const r = CFG.shadowRect[n], m = new THREE.Mesh(new THREE.PlaneGeometry(r[2], r[3]), mat(tShadow[i], { opacity: CFG.shadow })); m.renderOrder = 1.1;
+    const cx = r[0] + r[2] / 2 - IMG_W / 2, cy = -(r[1] + r[3] / 2 - IMG_H / 2); m.position.set(cx, cy, 0); m.visible = CFG.shadow > 0; world.add(m);
+    layers['sh_' + n] = { mesh: m, d: CFG.depth[n], r, cx, cy };
+  });
   /* cropped cut-outs: each plane is only as big as its picture and sits at CFG.rect (x, y on the canvas) */
   [['plant', tPlant, 1.2], ['keyboard', tKey, 1.4], ['radio', tRad, 1.6], ['lumie', tLumie, 3], ['mug', tMug, 4], ['lamp', tLamp, 5]].forEach(([n, t, o]) => {
     const r = CFG.rect[n], m = new THREE.Mesh(new THREE.PlaneGeometry(r[2], r[3]), mat(t)); m.renderOrder = o;
