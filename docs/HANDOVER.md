@@ -24,3 +24,9 @@ Updated 2026-12-04. Current work: Tarot v0.9.5 beta and site v2.3.
 - Root `AGENTS.md` requires a feature update to What's New in the same commit and a branch-based push. User authorized direct push to `main`; requested commit message: `fix tarot misc, etc`.
 - Commit `f0d31a7` (`fix tarot misc, etc`) was pushed to `main` on 2026-12-04. GitHub Actions Build HTML with API Keys run #211 completed successfully. The live Tarot URL shows the 3D table and v0.9.5 beta; the live room shows v2.3 with v2.2.1 listed below v2.2. The classic footer shows Current ver: 2.3.
 - The follow-up handover note is on `codex/tarot-v095-final`; its push records this deployment verification.
+
+## Room art update (branch `room-v2.3-new-art`, not pushed)
+- New 2688 x 1512 art: clean background with the monitor, plus cropped cut-outs plant, keyboard, radio, Lumie, mug, lamp. Monitor and steam layers removed; mug steam is now code-made wisps.
+- `room.html` coordinates (CFG, bulbs, LEDs, panes, views, hotspots) were remapped to the new canvas; hit testing reads each crop's own alpha. `tools/build_room_layers.py` rebuilds the WebP files.
+- Tested in headless Chromium (software GL): room loads, no script errors, rings and layers line up. Not tested on a phone or with a real GPU. Check the steam strength and the gallery zoom by eye.
+- Not done: What's New entry (owner decides if this is a big update), fairy-light/LED positions were detected automatically and may need nudging.

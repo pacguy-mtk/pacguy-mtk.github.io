@@ -832,43 +832,45 @@ $('#enterQuiet').addEventListener('click', () => enter(false));
 <script type="module" onerror="window.__fatal && window.__fatal('The 3D library could not be downloaded. Check your connection and reload.')">
 import * as THREE from 'three';
 /* ============================================================================
-   The room is a rendered picture split into depth layers (5 cut-outs, the steam, and a
-   depth-displaced midground), with small animated effects on top.
-   All coordinates below are IMAGE pixels of the 2112 x 1168 artwork.
+   The room is a rendered picture split into depth layers (6 cropped cut-outs and a
+   depth-displaced midground; the monitor is part of the midground and the mug steam is code-made), with small animated effects on top.
+   All coordinates below are IMAGE pixels of the 2688 x 1512 artwork.
    Everything is tunable in CFG. Open room.html?px=90 to change parallax strength.
    ========================================================================== */
 const $ = s => document.querySelector(s);
-const IMG_W = 2112, IMG_H = 1168, BASE = 'room-layers/';
+const IMG_W = 2688, IMG_H = 1512, BASE = 'room-layers/';
 const q = new URLSearchParams(location.search);
 const CFG = {
   parallax: +(q.get('px') || 60),      /* shift in image px at full mouse movement for a depth difference of 1.0 */
   focusDepth: .275,                    /* depth that stays still (Lumie's plane) */
-  depth: { lumie: .275, mug: .323, lamp: .397, monitor: .316, radio: .564, steam: .323 },
+  depth: { lumie: .275, mug: .33, lamp: .40, radio: .564, keyboard: .50, plant: .24 },
+  rect: { keyboard: [766, 986, 743, 254], radio: [0, 859, 514, 371], lumie: [1159, 537, 392, 413], lamp: [2037, 103, 627, 977], plant: [38, 0, 488, 703], mug: [1596, 848, 206, 190] },   /* [x, y, w, h] of each cropped cut-out on the canvas (printed by tools/build_room_layers.py) */
   views: {                             /* camera targets: centre x, y (image px) and zoom */
-    home:    { x: 1056, y: 584, z: 1 },
-    gallery: { x: 690,  y: 480, z: 1.55 },
-    radio:   { x: 210,  y: 800, z: 2.0 },
-    server:  { x: 505,  y: 815, z: 2.6 },
-    lumie:   { x: 1065, y: 590, z: 2.0 },
-    mug:     { x: 1335, y: 730, z: 2.7 },
-    phone:   { x: 1550, y: 770, z: 2.6 },
-    tarot:   { x: 1620, y: 960, z: 1.7 }
+    home:    { x: 1344, y: 756, z: 1 },
+    gallery: { x: 874,  y: 600, z: 1.5 },
+    radio:   { x: 270,  y: 1030, z: 2.0 },
+    server:  { x: 620,  y: 1040, z: 2.4 },
+    lumie:   { x: 1355, y: 740, z: 2.0 },
+    mug:     { x: 1700, y: 940, z: 2.7 },
+    phone:   { x: 1970, y: 990, z: 2.8 },
+    tarot:   { x: 2080, y: 1230, z: 1.7 }
   },
   hot: {                               /* clickable regions. rect=[x0,y0,x1,y1], poly=[[x,y]..], alpha=cut-out layer name. c=glow ring centre */
-    gallery: { label: 'Gallery', alpha: 'monitor', rect: [425, 285, 965, 680], c: [690, 470], green: true },
-    radio:   { label: 'Radio',   alpha: 'radio', rect: [15, 670, 395, 940], c: [215, 800] },
-    server:  { label: 'Systems', rect: [400, 768, 612, 868], c: [505, 818] },
-    lumie:   { label: 'Lumie',   alpha: 'lumie', ell: [1065, 590, 150, 170], c: [1065, 640] },
-    mug:     { label: 'Ko-fi',   alpha: 'mug', rect: [1256, 657, 1413, 799], c: [1335, 735] },
-    phone:   { label: 'Contact', rect: [1478, 732, 1632, 806], c: [1555, 768] },
-    tarot:   { label: 'Tarot',   poly: [[1330, 812], [2035, 878], [2068, 1122], [1150, 992]], c: [1620, 960] }
+    gallery: { label: 'Gallery', rect: [495, 335, 1252, 860], c: [874, 600], green: true },
+    radio:   { label: 'Radio',   alpha: 'radio', rect: [10, 860, 505, 1225], c: [255, 1045] },
+    server:  { label: 'Systems', rect: [465, 990, 775, 1120], c: [620, 1056] },
+    lumie:   { label: 'Lumie',   alpha: 'lumie', ell: [1355, 740, 170, 210], c: [1355, 790] },
+    mug:     { label: 'Ko-fi',   alpha: 'mug', rect: [1598, 850, 1800, 1036], c: [1700, 945] },
+    phone:   { label: 'Contact', rect: [1860, 935, 2075, 1045], c: [1970, 990] },
+    tarot:   { label: 'Tarot',   poly: [[1706, 1048], [2612, 1128], [2629, 1456], [1458, 1302]], c: [2080, 1238] }
   },
-  panes: [[1185, 20, 1455, 470], [1600, 20, 1935, 470]],   /* window glass areas for rain */
-  bokeh: [[1335, 265], [1200, 320], [1215, 425], [1850, 290], [1860, 405], [1640, 305]],
-  leds: [[473, 845, 0x55ff88], [491, 840, 0x55ff88], [556, 823, 0xffb347], [575, 819, 0xffb347]],
-  lampGlow: [1698, 292], lampPool: [1780, 760], radioDial: [330, 765], steamAt: [1335, 645], bubbleAt: [1065, 425]
+  panes: [[1475, 10, 1880, 620], [2010, 10, 2480, 625]],   /* window glass areas for rain */
+  bokeh: [[1706, 341], [1508, 411], [2179, 369], [2330, 369], [2411, 272], [2036, 551]],
+  leds: [[601, 1091, 0x55ff88], [625, 1086, 0x55ff88], [706, 1066, 0xffb347], [731, 1060, 0xffb347]],
+  lampGlow: [2160, 368], lampPool: [2150, 985], radioDial: [416, 988], steamAt: [1690, 858], bubbleAt: [1355, 520],
+  lumieFoot: [1355, 940], lumieBtn: [1475, 600]
 };
-const BULBS = [[542,55],[397,85],[477,95],[526,94],[516,101],[101,110],[546,120],[776,119],[609,124],[336,127],[726,134],[643,146],[807,148],[773,151],[897,149],[37,163],[912,207],[71,249],[80,250],[84,376],[9,510],[1245,525],[70,584]];
+const BULBS = [[12,662],[47,212],[89,757],[98,332],[106,488],[125,144],[257,137],[430,164],[504,112],[606,124],[668,122],[688,73],[694,157],[775,162],[819,191],[925,174],[984,196],[987,155],[1026,194],[1141,194],[1160,268],[1276,526],[1391,502],[1448,627],[1562,635],[1583,681]];
 
 /* ---------- state ---------- */
 const COARSE = matchMedia('(pointer: coarse)').matches;
@@ -902,15 +904,20 @@ function dropTex(){
   const r = g.createRadialGradient(8, 48, 1, 8, 48, 9); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(.5, 'rgba(200,225,255,.45)'); r.addColorStop(1, 'rgba(200,225,255,0)');
   g.fillStyle = r; g.beginPath(); g.ellipse(8, 48, 6, 12, 0, 0, 7); g.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t;
 }
-function steamTex(){
-  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-  for(let i = 0; i < 6; i++){ const x = 20 + Math.random() * 24, y = 20 + Math.random() * 24, r = 10 + Math.random() * 10, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+function steamTex(seed){
+  /* a soft, slightly curved vertical wisp (the mug steam is drawn in code, there is no steam image any more) */
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+  for(let i = 0; i < 9; i++){
+    const y = 118 - i * 13, x = 32 + Math.sin(i * .9 + seed * 2.1) * 9, r = 11 + Math.sin(i * 1.3 + seed) * 3 + i * .8;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 128);
+  }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t;
 }
 
-Promise.all([loadTex('mid.webp'), loadTex('depth.webp'), loadTex('lumie.webp'), loadTex('mug.webp'), loadTex('lamp.webp'), loadTex('monitor.webp'), loadTex('radio.webp'), loadTex('steam.webp')]).then(start).catch(err => window.__fatal && window.__fatal(err.message + '. Check that the room-layers folder was uploaded.'));
+Promise.all([loadTex('mid.webp'), loadTex('depth.webp'), loadTex('lumie.webp'), loadTex('mug.webp'), loadTex('lamp.webp'), loadTex('radio.webp'), loadTex('keyboard.webp'), loadTex('plant.webp')]).then(start).catch(err => window.__fatal && window.__fatal(err.message + '. Check that the room-layers folder was uploaded.'));
 
-function start([tMid, tDep, tLumie, tMug, tLamp, tMon, tRad, tSteam]){
+function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant]){
   const GEO = new THREE.PlaneGeometry(IMG_W, IMG_H);
   const fx = [];   /* every effect that should drift with the parallax: { obj, x, y, d } */
   const track = (obj, x, y, d) => { obj.position.set(x - IMG_W / 2, -(y - IMG_H / 2), 0); world.add(obj); const e = { obj, x, y, d, ox: 0, oy: 0 }; fx.push(e); return e; };
@@ -919,8 +926,8 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tMon, tRad, tSteam]){
   /* depth lookup for placing effects at the right depth */
   let depthAt = () => .3;
   try{
-    const c = document.createElement('canvas'); c.width = 528; c.height = 292; const g = c.getContext('2d'); g.drawImage(tDep.image, 0, 0, 528, 292);
-    const data = g.getImageData(0, 0, 528, 292).data; depthAt = (x, y) => data[((Math.max(0, Math.min(291, y >> 2)) * 528) + Math.max(0, Math.min(527, x >> 2))) * 4] / 255;
+    const c = document.createElement('canvas'); c.width = 672; c.height = 378; const g = c.getContext('2d'); g.drawImage(tDep.image, 0, 0, 672, 378);
+    const data = g.getImageData(0, 0, 672, 378).data; depthAt = (x, y) => data[((Math.max(0, Math.min(377, y >> 2)) * 672) + Math.max(0, Math.min(671, x >> 2))) * 4] / 255;
   }catch(e){}
 
   /* ---- layers, back to front ---- */
@@ -932,15 +939,12 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tMon, tRad, tSteam]){
   });
   const mid = new THREE.Mesh(GEO, midMat); mid.renderOrder = 0; world.add(mid);
   const layers = {};
-  [['monitor', tMon, 1.5], ['radio', tRad, 1.6], ['lumie', tLumie, 3], ['mug', tMug, 4], ['lamp', tLamp, 5]].forEach(([n, t, o]) => { const m = new THREE.Mesh(GEO, mat(t)); m.renderOrder = o; world.add(m); layers[n] = { mesh: m, d: CFG.depth[n], tex: t }; });
-
-  /* the steam that was painted into the picture, lifted onto its own layer: it moves with the mug and wafts gently */
-  const steamMat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: tSteam }, t: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false,
-    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform sampler2D map;uniform float t;varying vec2 vUv;void main(){float yi=(1.-vUv.y)*1168.;float k=clamp((650.-yi)/170.,0.,1.);vec2 uv=vUv;uv.x+=(sin(yi*.045-t*1.5)*.0017+sin(yi*.017+t*.8)*.0012)*k;uv.y+=sin(t*.5+vUv.x*20.)*.0006*k;vec4 c=texture2D(map,uv);gl_FragColor=vec4(c.rgb,c.a*.9);}'
+  /* cropped cut-outs: each plane is only as big as its picture and sits at CFG.rect (x, y on the canvas) */
+  [['plant', tPlant, 1.2], ['keyboard', tKey, 1.4], ['radio', tRad, 1.6], ['lumie', tLumie, 3], ['mug', tMug, 4], ['lamp', tLamp, 5]].forEach(([n, t, o]) => {
+    const r = CFG.rect[n], m = new THREE.Mesh(new THREE.PlaneGeometry(r[2], r[3]), mat(t)); m.renderOrder = o;
+    const cx = r[0] + r[2] / 2 - IMG_W / 2, cy = -(r[1] + r[3] / 2 - IMG_H / 2); m.position.set(cx, cy, 0); world.add(m);
+    layers[n] = { mesh: m, d: CFG.depth[n], tex: t, r, cx, cy };
   });
-  const steamLayer = new THREE.Mesh(GEO, steamMat); steamLayer.renderOrder = 4.5; world.add(steamLayer); layers.steam = { mesh: steamLayer, d: CFG.depth.steam };
 
   /* ---- effects ---- */
   const GL = glowTex(), GL2 = glowTex(.5);
@@ -954,28 +958,30 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tMon, tRad, tSteam]){
   const DT = dropTex(), drops = [];
   for(let i = 0; i < 18; i++){ const s = spr(DT, 0xffffff, 0, 1, 1); s.scale.set(14, 56, 1); const e = track(s, 0, 0, .08 + (i % 2) * .08); e.v = 24 + Math.random() * 46; e.pane = i % 2; e.fade = 0; resetDrop(e, true); drops.push(e); }
   function resetDrop(e, init){ const p = CFG.panes[e.pane]; e.x = p[0] + 8 + Math.random() * (p[2] - p[0] - 16); e.y = init ? p[1] + Math.random() * (p[3] - p[1]) : p[1] - 10; e.p = p; e.v = 24 + Math.random() * 46; e.o = .35 + Math.random() * .4; }
-  const ST = steamTex(), steam = [];
-  for(let i = 0; i < 7; i++){ const s = spr(ST, 0xe4dacd, THREE.NormalBlending, 80, 7); const e = track(s, CFG.steamAt[0], CFG.steamAt[1], .33); e.ph = i / 7; steam.push(e); }
+  const STS = [steamTex(0), steamTex(1.7), steamTex(3.4)], steam = [];     /* mug steam: soft wisps that rise, curl and fade */
+  for(let i = 0; i < 12; i++){ const s = spr(STS[i % 3], 0xf0e6da, THREE.NormalBlending, 1, 7); const e = track(s, CFG.steamAt[0], CFG.steamAt[1], CFG.depth.mug); e.ph = i / 12; e.k = .7 + Math.random() * .6; steam.push(e); }
   const dust = [];
-  for(let i = 0; i < 40; i++){ const s = spr(GL, 0xffe3b8, 0, 9 + Math.random() * 12, 8); const e = track(s, 0, 0, .35 + Math.random() * .4); e.x = 250 + Math.random() * 1800; e.y = 100 + Math.random() * 850; e.vx = (Math.random() - .5) * 6; e.vy = -(2 + Math.random() * 7); e.ph = Math.random() * 6.28; dust.push(e); }
+  for(let i = 0; i < 40; i++){ const s = spr(GL, 0xffe3b8, 0, 9 + Math.random() * 12, 8); const e = track(s, 0, 0, .35 + Math.random() * .4); e.x = 320 + Math.random() * 2300; e.y = 130 + Math.random() * 1080; e.vx = (Math.random() - .5) * 6; e.vy = -(2 + Math.random() * 7); e.ph = Math.random() * 6.28; dust.push(e); }
 
   /* ---- hit testing ---- */
-  const alphaData = {};
-  ['lumie', 'mug', 'monitor', 'radio'].forEach(n => { try{
-    const c = document.createElement('canvas'); c.width = 528; c.height = 292; const g = c.getContext('2d'); g.drawImage(layers[n].tex.image, 0, 0, 528, 292); alphaData[n] = g.getImageData(0, 0, 528, 292).data;
+  const alphaData = {};      /* each cut-out's alpha at 1/4 size, in the layer's own (cropped) pixels */
+  ['lumie', 'mug', 'radio'].forEach(n => { try{
+    const r = layers[n].r, cw = Math.ceil(r[2] / 4), ch = Math.ceil(r[3] / 4), c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'); g.drawImage(layers[n].tex.image, 0, 0, cw, ch); alphaData[n] = { d: g.getImageData(0, 0, cw, ch).data, cw };
   }catch(e){} });
   const polyHit = (p, x, y) => { let r = false; for(let i = 0, j = p.length - 1; i < p.length; j = i++){ if(((p[i][1] > y) !== (p[j][1] > y)) && (x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0])) r = !r; } return r; };
   function hitTest(ix, iy){
     const order = ['lumie', 'mug', 'phone', 'server', 'radio', 'gallery', 'tarot'];
     for(const id of order){
-      const h = CFG.hot[id];
-      if(h.alpha){
-        const L = layers[h.alpha], dx = L.sx || 0, dy = L.sy || 0, x = ix - dx, y = iy - dy;
-        if(alphaData[h.alpha]){ const a = alphaData[h.alpha][(((y >> 2) * 528) + (x >> 2)) * 4 + 3]; if(a > 40) return id; }
-        else if(h.ell){ const e = h.ell; if(((x - e[0]) / e[2]) ** 2 + ((y - e[1]) / e[3]) ** 2 < 1) return id; else continue; }
-        else if(h.rect && x >= h.rect[0] && x <= h.rect[2] && y >= h.rect[1] && y <= h.rect[3]) return id;
-      } else if(h.rect){ if(ix >= h.rect[0] && ix <= h.rect[2] && iy >= h.rect[1] && iy <= h.rect[3]) return id; }
-      else if(h.poly && polyHit(h.poly, ix, iy)) return id;
+      const h = CFG.hot[id], L = h.alpha && layers[h.alpha], x = ix - (L ? L.sx || 0 : 0), y = iy - (L ? L.sy || 0 : 0), A = h.alpha && alphaData[h.alpha];
+      if(A){                                   /* pixel-accurate: the cut-out's own alpha */
+        const lx = Math.floor(x - L.r[0]), ly = Math.floor(y - L.r[1]);
+        if(lx >= 0 && ly >= 0 && lx < L.r[2] && ly < L.r[3] && A.d[(((ly >> 2) * A.cw) + (lx >> 2)) * 4 + 3] > 40) return id;
+        continue;
+      }
+      if(h.ell){ const e = h.ell; if(((x - e[0]) / e[2]) ** 2 + ((y - e[1]) / e[3]) ** 2 < 1) return id; }
+      else if(h.rect){ if(x >= h.rect[0] && x <= h.rect[2] && y >= h.rect[1] && y <= h.rect[3]) return id; }
+      else if(h.poly && polyHit(h.poly, x, y)) return id;
     }
     return null;
   }
@@ -985,7 +991,7 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tMon, tRad, tSteam]){
   Object.keys(CFG.hot).forEach(id => { const d = document.createElement('div'); d.className = 'hs' + (CFG.hot[id].green ? ' green' : ''); d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); rings[id] = d; });
 
   /* ---- camera / layout ---- */
-  const cur = { x: 1056, y: 584, z: 1 }, want = { x: 1056, y: 584, z: 1 };
+  const cur = { x: 1344, y: 756, z: 1 }, want = { x: 1344, y: 756, z: 1 };
   let view = 'home', panelShift = 0, mx = 0, my = 0, tx = 0, ty = 0, scale = 1, wx = 0, wy = 0;
   window.UI.onfocus = id => { lastInput = performance.now(); view = id || 'home'; Object.assign(want, CFG.views[view] || CFG.views.home); };
   function layout(){
@@ -1075,7 +1081,7 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tMon, tRad, tSteam]){
   function setDpr(){ DPR = Math.min(window.devicePixelRatio || 1, LIGHT ? 1 : 1.5); renderer.setPixelRatio(DPR); layout(); }
   function setFx(light, save){
     LIGHT = light; setDpr();
-    drops.forEach((e, i) => { e.obj.visible = !LIGHT || i < 6; }); dust.forEach((e, i) => { e.obj.visible = !LIGHT || i < 10; });
+    drops.forEach((e, i) => { e.obj.visible = !LIGHT || i < 6; }); dust.forEach((e, i) => { e.obj.visible = !LIGHT || i < 10; }); steam.forEach((e, i) => { e.obj.visible = !LIGHT || i < 6; });
     const lb = $('#qLbl'); if(lb) lb.textContent = LIGHT ? 'Light' : 'Full';
     if(save){ try{ localStorage.setItem('zj_fx2', LIGHT ? 'light' : 'full'); }catch(e){} }
   }
@@ -1117,15 +1123,15 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tMon, tRad, tSteam]){
     if(ts - lastFrame < 1000 / cap - 3) return; lastFrame = ts;
     if(!idleLoop) perfWatch(ts);
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, now = performance.now();
-    const sh = applyView(dt, t); steamMat.uniforms.t.value = t;
+    const sh = applyView(dt, t);
 
     /* cut-out layers: depth shift + Lumie breathing / bounce */
     const happy = mood === 'happy' && now < moodUntil;
     Object.keys(layers).forEach(n => {
       const L = layers[n], m = L.mesh, sx = sh(L.d) * mx, sy = sh(L.d) * my; let bob = 0, ssx = 1, ssy = 1;
       if(n === 'lumie'){ bob = (happy ? Math.abs(Math.sin(t * 8)) * 16 : 0) + (musicOn ? Math.sin(t * 5) * 3 : 0); ssx = 1 + Math.sin(t * 1.7) * .003; ssy = 1 + Math.sin(t * 1.7 + .4) * .007 + (mood === 'thinking' ? Math.sin(t * 3) * .003 : 0); }
-      const px = 1065 - IMG_W / 2, py = -(728 - IMG_H / 2);                       /* Lumie's feet: scale around them */
-      m.scale.set(ssx, ssy, 1); m.position.set(sx + (n === 'lumie' ? px * (1 - ssx) : 0), -sy + bob + (n === 'lumie' ? py * (1 - ssy) : 0), 0); L.sx = sx; L.sy = sy;
+      const lx = CFG.lumieFoot[0] - IMG_W / 2, ly = -(CFG.lumieFoot[1] - IMG_H / 2);     /* Lumie's feet: scale around them */
+      m.scale.set(ssx, ssy, 1); m.position.set(L.cx + sx + (n === 'lumie' ? (lx - L.cx) * (1 - ssx) : 0), L.cy - sy + bob + (n === 'lumie' ? (ly - L.cy) * (1 - ssy) : 0), 0); L.sx = sx; L.sy = sy;
     });
     /* every tracked effect drifts with its own depth */
     fx.forEach(e => { e.obj.position.set(e.x - IMG_W / 2 + sh(e.d) * mx, -(e.y - IMG_H / 2) - sh(e.d) * my, 0); });
@@ -1136,8 +1142,10 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tMon, tRad, tSteam]){
     lampGlow.material.opacity = .34 + Math.sin(t * .9) * .03 + Math.sin(t * 7.1) * .012; lampPool.material.opacity = .1 + Math.sin(t * .9) * .015;
     radioGlow.material.opacity += ((musicOn ? .28 + Math.sin(t * 6) * .08 : 0) - radioGlow.material.opacity) * .1;
     drops.forEach(e => { if(!e.obj.visible) return; e.y += e.v * dt; if(e.y > e.p[3]) resetDrop(e, false); const f = Math.min(1, (e.y - e.p[1]) / 40, (e.p[3] - e.y) / 40); e.obj.material.opacity = Math.max(0, f) * e.o; });
-    steam.forEach(e => { const p = (t * .13 + e.ph) % 1; e.x = CFG.steamAt[0] + Math.sin(p * 7 + e.ph * 9) * 16 * p; e.y = CFG.steamAt[1] - p * 190; e.obj.material.opacity = Math.sin(p * 3.14) * .15; e.obj.scale.setScalar(70 + p * 90); });
-    dust.forEach(e => { if(!e.obj.visible) return; e.x += (e.vx + Math.sin(t * .5 + e.ph) * 3) * dt; e.y += e.vy * dt; if(e.y < 60){ e.y = 960; e.x = 250 + Math.random() * 1800; } e.obj.material.opacity = .25 + Math.sin(t * 1.3 + e.ph) * .2; });
+    steam.forEach(e => { if(!e.obj.visible) return; const p = (t * .1 * e.k + e.ph) % 1, w = 46 + p * 90;
+      e.x = CFG.steamAt[0] + Math.sin(p * 5.5 + e.ph * 9) * 20 * (.3 + p) + (e.ph - .5) * 26 * p; e.y = CFG.steamAt[1] - p * 250;
+      e.obj.material.opacity = Math.pow(Math.sin(p * 3.14), 1.2) * .55; e.obj.material.rotation = Math.sin(p * 4 + e.ph * 6) * .35; e.obj.scale.set(w, w * 1.7, 1); });
+    dust.forEach(e => { if(!e.obj.visible) return; e.x += (e.vx + Math.sin(t * .5 + e.ph) * 3) * dt; e.y += e.vy * dt; if(e.y < 80){ e.y = 1220; e.x = 320 + Math.random() * 2300; } e.obj.material.opacity = .25 + Math.sin(t * 1.3 + e.ph) * .2; });
 
     /* hotspot rings + speech bubble */
     const showRings = entered && !window.UI.current;
@@ -1157,8 +1165,8 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tMon, tRad, tSteam]){
     if(lumieVoiceFloatingBtn){
       if(entered && !document.body.classList.contains('show-welcome') && !window.UI.current && view === 'home'){
         const L = layers.lumie;
-        const lx = CFG.hot.lumie.c[0] + (L ? L.sx || 0 : 0) + 95;
-        const ly = 470 + (L ? L.sy || 0 : 0);
+        const lx = CFG.lumieBtn[0] + (L ? L.sx || 0 : 0);
+        const ly = CFG.lumieBtn[1] + (L ? L.sy || 0 : 0);
         const vp = toScreen(lx, ly);
         lumieVoiceFloatingBtn.style.left = Math.max(20, Math.min(W - 20, vp[0])) + 'px';
         lumieVoiceFloatingBtn.style.top = Math.max(20, Math.min(H - 20, vp[1])) + 'px';

@@ -5,7 +5,7 @@ Read this first if you are an AI agent (or a human) editing `room.html`. Related
 Version naming used by the owner: **v2.1 = tarot implemented, v2.2 = this layered room** (a good update, the owner's favourite so far).
 
 ## What this is
-`room.html` shows a rendered picture of the desk (made in ComfyUI, 2112 x 1168) split into depth layers. Moving the mouse (or a slow automatic sway on touch screens)
+`room.html` shows a rendered picture of the desk (made in ComfyUI, 2688 x 1512, v2.3 art) split into depth layers. Moving the mouse (or a slow automatic sway on touch screens)
 shifts the layers by different amounts, which gives a 3D feel. three.js (r160, import map in the page head) is only a fast layer compositor and effect renderer.
 Nothing is lit or shadowed in real time, so it is light on the GPU.
 
@@ -15,27 +15,30 @@ ids: gallery, radio, server, lumie, mug, phone, tarot.
 
 The previous procedural room (built from code-made shapes with real-time lighting, "v3.0/v3.1" in older notes) no longer exists in the tree. It is in git history if ever needed.
 
-## Files (`room-layers/`, all the same 2112 x 1168 canvas, so layers stack with no offsets)
+## Files (`room-layers/`, canvas 2688 x 1512)
+`mid.webp` and `depth.webp` are full canvas. Cut-outs are **cropped** to their visible pixels; `CFG.rect` in `room.html` holds `[x, y, w, h]` of each crop on the 2688 x 1512 canvas.
+Rebuild everything from the ComfyUI exports with `python tools/build_room_layers.py <folder> --depth <depth.png>` (it prints the `CFG.rect` line to paste).
 | File | Role | depth (0 far, 1 near) |
 |---|---|---|
-| `mid.webp` | midground: scene with the objects below removed (rough automatic fill behind them) | per pixel, from depth.webp |
-| `depth.webp` | grey depth map, white = near (ComfyUI) | |
-| `monitor.webp` | RGBA cut-out: monitor head and neck (base stays in mid; neck bottom fades out) | .316 |
-| `radio.webp` | RGBA cut-out: radio | .564 |
-| `lumie.webp` | RGBA cut-out: Lumie | .275 (the "still" plane, `focusDepth`) |
-| `mug.webp` | RGBA cut-out: mug | .323 |
-| `steam.webp` | RGBA: the steam that was painted into the picture, lifted off the midground (steam colour + soft alpha) | .323, so it travels with the mug |
-| `lamp.webp` | RGBA cut-out: lamp | .397 |
-Draw order, back to front: mid, rain/bokeh, monitor, radio, bulbs/LEDs, Lumie, mug, steam, lamp, then glows, steam puffs and dust.
-Replace the images **together** (same size, same alignment). Never replace one alone.
+| `mid.webp` | midground: the clean scene with no loose objects. **The monitor, router, cushion, notebook, phone and tarot mat are part of it.** | per pixel, from depth.webp |
+| `depth.webp` | grey depth map, white = near (1344 x 756, stretched over the canvas) | |
+| `plant.webp` | RGBA cropped: hanging ivy, top left | .24 |
+| `keyboard.webp` | RGBA cropped: keyboard (not clickable) | .50 |
+| `radio.webp` | RGBA cropped: radio | .564 |
+| `lumie.webp` | RGBA cropped: Lumie | .275 (the "still" plane, `focusDepth`) |
+| `mug.webp` | RGBA cropped: mug (its steam is drawn in code, there is no steam image) | .33 |
+| `lamp.webp` | RGBA cropped: lamp | .40 |
+| `welcome-bg.webp` | pre-blurred picture of the finished room for the welcome card | |
+Draw order, back to front: mid, plant, keyboard, radio, rain/bokeh, bulbs/LEDs, Lumie, mug, steam wisps, lamp, then glows and dust.
+Replace the images **together** (same canvas, same alignment). Never replace one alone. The monitor and the old `steam.webp` layers were removed in v2.3.
 
 ## How the depth effect works
 - `mid` is a ShaderMaterial: each pixel samples the depth map and shifts the colour by `-(depth - focusDepth) * amplitude * mouse` (two sampling steps limit swimming at edges).
 - Each cut-out is a rigid plane shifted by the same formula using its own depth. Rigid means no warping: this fixed the "flat and wobbly" look the radio and monitor had when they were part of the midground.
-- The steam layer has a small shader that wafts it sideways (more at the top). More animated puffs sit on top at the mug's depth.
+- Mug steam is 12 soft wisp sprites (6 in Light mode) at the mug's depth that rise, curl and fade. `CFG.steamAt` is the cup's mouth.
 - Effects (fairy-light twinkle, rain drops, bokeh shimmer, lamp glow and light pool, server LEDs, radio glow while music plays, dust) are additive sprites, each tracked at a depth so they drift with the layer they belong to.
 - Colours are untouched: linear output, no tone mapping, textures with no colour space, so pixels look exactly like the artwork.
-- Hit testing converts the pointer to image pixels and checks `CFG.hot`. Monitor, radio, Lumie and mug use their layer's alpha, shifted by the layer's current offset.
+- Hit testing converts the pointer to image pixels and checks `CFG.hot`. Radio, Lumie and mug use their layer's alpha (read in the crop's own pixels), shifted by the layer's current offset. The monitor (gallery) is a plain rectangle in the midground.
 - Every hotspot is a hollow ring that follows its layer. The gallery (monitor) ring is **green** (CSS class `.hs.green`) because a white ring disappears on the white screen. Do not use the class name `led` for rings: `.led` is already the Systems drawer's LED style.
 
 ## Tuning (`CFG` at the top of the module)
@@ -73,7 +76,7 @@ The top-left brand is only the **ZJ logo** (no "ZiJun Room" or "Design / AI / To
 ## Known weak spots (be honest in your summary)
 - `mid.webp` behind the removed objects was filled automatically (OpenCV Telea), so it is smeared there. A worst-case test (radio 15 px, lamp 8 px) looked clean, but a proper inpaint is better if the parallax strength is raised a lot.
 - The window is still part of the midground. Rain and bokeh are overlays, not a separate "outside" layer.
-- Zooming above about 2x is soft (layers are 2112 px wide). A 4224 x 2336 master of the artwork exists if a sharper version is wanted (cut-outs and depth would need redoing).
+- Zooming above about 2x is soft (layers are 2688 px wide). A 4224 x 2336 master of the artwork exists if a sharper version is wanted (cut-outs and depth would need redoing).
 - Objects are rigid pictures. A flat image has no hidden sides, so the radio and monitor cannot show their sides turning. For real solidity, see the Blender note below.
 - Effect and hotspot coordinates were read off the image by eye and simple detection. Nudge them in `CFG` if something sits slightly off.
 - The lamp is not clickable.
