@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;650;800;900&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/fa-subset.css" onerror="this.onerror=null;var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css';document.head.appendChild(l)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%2307111f"/><text x="50" y="66" text-anchor="middle" font-family="Arial" font-weight="900" font-size="46" fill="%2342e8d4">ZJ</text></svg>'>
 <script type="importmap">
 { "imports": {
@@ -51,7 +51,7 @@
 </head>
 <body class="show-welcome">
 <canvas id="scene" tabindex="0" aria-label="Interactive desk scene. Use the buttons at the bottom to open each section."></canvas>
-<div class="vignette"></div><div class="grain"></div>
+<div class="vignette"></div><div class="aura-tint" aria-hidden="true"></div><div class="grain"></div>
 
 <div id="loader"><div class="ld-ring"></div><p>Warming up the room…</p></div>
 <div id="fatal" hidden><div class="box">
@@ -71,7 +71,7 @@
     <a class="pill" href="index.html?mode=classic"><i class="fas fa-arrow-up-right-from-square"></i> Classic site</a>
   </div>
 </header>
-<div class="hint" id="hint">Click the glowing things on the desk, or use the buttons below</div>
+<div class="hint" id="hint">Hover on objects, it glows~</div>
 <div id="label"></div>
 <div id="bubble"></div>
 <button id="lumieVoiceFloatingBtn" class="lumie-voice-toggle" type="button" aria-label="Toggle Lumie voice" title="Toggle Lumie voice"><i class="fas fa-volume-high"></i></button>
@@ -228,7 +228,9 @@
 <script src="data/thumbs.js"></script>
 <script src="lumie-ptt.js"></script>
 <script src="data/whats-new.js"></script>
+<script src="js/shared/world-state.js"></script>
 <script src="js/room/whats-new.js"></script>
+<script src="js/room/game-hud.js"></script>
 <script>
 /* ===================== UI layer (no 3D needed) ===================== */
 (function(){
@@ -322,6 +324,8 @@ UI.open = function(id){
   $('#drIco').innerHTML = '<i class="fas ' + p.icon + '"></i>'; $('#drIco').style.setProperty('--c', p.c);
   markDock(id);
   UI.onfocus(id);
+  window.RoomHUD && window.RoomHUD.sfx('open');
+  window.ZiJunWorld && window.ZiJunWorld.recordHotspot(id);
   if(id === 'gallery') renderGallery(false);
   if(id === 'lumie'){
     if(!lumieGreetedOnce){
@@ -334,11 +338,16 @@ UI.open = function(id){
 };
 function closeDrawerOnly(){ delete document.body.dataset.panel; window.LumiePTT && LumiePTT.cancel(); }
 function markDock(id){ $$('#dock button').forEach(b => b.classList.toggle('on', b.dataset.open === id)); }
+let pendingTarotCard = null;
 function closeTarot(silent){
   clearTimeout(tarotTimer);
   const o = $('#tarotOverlay'); o.classList.remove('on'); o.setAttribute('aria-hidden','true');
   if(!silent && UI.current === 'tarot'){
     UI.current = null; UI.onfocus(null); markDock(null);
+    if(pendingTarotCard && UI.onTarotDone){
+      const card = pendingTarotCard; pendingTarotCard = null;
+      setTimeout(() => UI.onTarotDone(card), 350);
+    }
   }
 }
 UI.close = function(){
@@ -348,6 +357,7 @@ UI.close = function(){
   closeDrawerOnly();
   markDock(null);
   UI.onfocus(null);
+  window.RoomHUD && window.RoomHUD.sfx('close');
 };
 
 $$('#dock button').forEach(b => b.addEventListener('click', () => (UI.current === b.dataset.open) ? UI.close() : UI.open(b.dataset.open)));
@@ -451,6 +461,7 @@ function setTrack(i, play){
   $('#ostTitle').textContent = t.name; $('#ostSub').textContent = t.date;
   $('#npTitle').textContent = t.name + ' · ' + t.date;
   $$('#ostList .track').forEach((b, k) => b.classList.toggle('on', k === oi));
+  window.ZiJunWorld && window.ZiJunWorld.recordRadio(oi);
   if(play) ost.play().catch(function(){});
 }
 function next(d){ if(shuffle && d > 0){ let k; do{ k = Math.floor(Math.random() * tracks.length); }while(tracks.length > 1 && k === oi); setTrack(k, true); } else setTrack(oi + d, true); }
@@ -468,6 +479,7 @@ function syncMusic(on){
   UI.musicOn = on;
   $('#ostPlay').innerHTML = '<i class="fas fa-' + (on ? 'pause' : 'play') + '"></i>';
   $('#npPill').hidden = !ost.src; $('#npPill').classList.toggle('playing', on);
+  window.ZiJunWorld && window.ZiJunWorld.recordRadio(oi, on);
   UI.onmusic(on);
 }
 $('#ostPlay').addEventListener('click', () => UI.music());
@@ -479,7 +491,30 @@ $('#ostBar').addEventListener('click', e => { const r = e.currentTarget.getBound
 $('#ostVol').addEventListener('input', e => { ost.volume = +e.target.value; });
 ost.volume = 0.7;
 $('#ostList').addEventListener('click', e => { const b = e.target.closest('.track'); if(b) setTrack(+b.dataset.i, true); });
-setTrack(0, false);
+(function initWorldLoop(){
+  const WST = window.ZiJunWorld;
+  const initTrack = WST ? WST.read().radio.trackIndex : 0;
+  setTrack(Math.min(Math.max(0, initTrack), Math.max(0, tracks.length - 1)), false);
+  if(!WST) return;
+  WST.update(st => { st.lastRoom = 'room'; });
+  function syncAura(){
+    const st = WST.read();
+    const tarotBtn = $('#dock button[data-open="tarot"]');
+    const doneToday = WST.hasTodayTarot(st);
+    if(tarotBtn) tarotBtn.classList.toggle('has-daily', doneToday);
+    if(doneToday && st.tarot.aura) document.body.dataset.aura = st.tarot.aura;
+    else delete document.body.dataset.aura;
+  }
+  syncAura();
+  addEventListener('storage', e => { if(e.key === WST.KEY) syncAura(); });
+  addEventListener('message', e => {
+    if(e.origin === location.origin && e.data && e.data.type === 'zj:tarot-complete'){
+      syncAura();
+      const card = e.data.tarot && e.data.tarot.cards && e.data.tarot.cards[0];
+      if(card) pendingTarotCard = card;
+    }
+  });
+})();
 
 /* ---------- Systems rack ---------- */
 $('#rack').innerHTML = SYSTEMS.map(s => '<div class="drawer-unit"><button type="button"><span class="dr-ico" style="width:34px;height:34px"><i class="fas ' + s.icon + '"></i></span><span><span class="code">' + s.code + '</span><strong>' + esc(s.title) + '</strong><small>' + esc(s.sub) + '</small></span><span class="led"></span></button><div class="du-links">' + s.links.map(l => '<a href="' + l.url + '" target="_blank" rel="noopener"><i class="fas ' + l.icon + '"></i>' + esc(l.label) + '</a>').join('') + '</div></div>').join('');
@@ -818,6 +853,7 @@ updateVoiceUI();
 /* ---------- Welcome ---------- */
 function enter(withMusic){
   unlockVoiceAudio();
+  if(window.RoomHUD){ window.RoomHUD.unlockAudio(); window.RoomHUD.requestGyro(); window.RoomHUD.sfx('open'); }
   const w = $('#welcome'); w.classList.add('leaving');
   document.body.classList.remove('show-welcome');
   setTimeout(() => { w.style.display = 'none'; }, 1000);
@@ -876,6 +912,7 @@ const BULBS = [[12,662],[47,212],[89,757],[98,332],[106,488],[125,144],[257,137]
 
 /* ---------- state ---------- */
 const COARSE = matchMedia('(pointer: coarse)').matches;
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let LIGHT = (function(){ if(/[?&](lite|quality=low)\b/.test(location.search)) return true; try{ return localStorage.getItem('zj_fx2') === 'light'; }catch(e){ return false; } })();
 let lastInput = performance.now(), lastFrame = 0, entered = false, musicOn = false, mood = 'idle', moodUntil = 0;
 let W = 1, H = 1, DPR = 1;
@@ -924,6 +961,43 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
   const fx = [];   /* every effect that should drift with the parallax: { obj, x, y, d } */
   const track = (obj, x, y, d) => { obj.position.set(x - IMG_W / 2, -(y - IMG_H / 2), 0); world.add(obj); const e = { obj, x, y, d, ox: 0, oy: 0 }; fx.push(e); return e; };
   const mat = (t, o) => new THREE.MeshBasicMaterial(Object.assign({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }, o || {}));
+  const HOV_COLORS = { gallery: 0x42e8d4, radio: 0xffb25c, lumie: 0xb9f27c, tarot: 0xb48cff, server: 0x7aa7ff, phone: 0xff7a9c, mug: 0xff6a4d };
+  const HOV_CSS = { gallery: '#42e8d4', radio: '#ffb25c', lumie: '#b9f27c', tarot: '#b48cff', server: '#7aa7ff', phone: '#ff7a9c', mug: '#ff6a4d' };
+  let hoverGlowId = null, tapGlowUntil = 0;
+
+  /* ---- real-time silhouette edge + inner glow shader for cut-out layers (lumie, radio, mug) ---- */
+  function glowLayerMat(t, w, h, hex){
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        map: { value: t },
+        uTexel: { value: new THREE.Vector2(1 / w, 1 / h) },
+        uGlow: { value: 0 },
+        uGlowColor: { value: new THREE.Color(hex) }
+      },
+      vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: [
+        'uniform sampler2D map;uniform vec2 uTexel;uniform float uGlow;uniform vec3 uGlowColor;varying vec2 vUv;',
+        'float sA(vec2 uv){return (uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)?0.:texture2D(map,uv).a;}',
+        'void main(){',
+        '  vec4 base=texture2D(map,vUv);',
+        '  if(uGlow<0.005){if(base.a<0.01)discard;gl_FragColor=base;return;}',
+        '  vec2 o1=uTexel*8.0, o2=uTexel*18.0, o3=uTexel*30.0, o4=uTexel*44.0;',
+        '  float s1=(sA(vUv+vec2(o1.x,0.))+sA(vUv-vec2(o1.x,0.))+sA(vUv+vec2(0.,o1.y))+sA(vUv-vec2(0.,o1.y))+sA(vUv+o1*.71)+sA(vUv-o1*.71)+sA(vUv+vec2(o1.x,-o1.y)*.71)+sA(vUv+vec2(-o1.x,o1.y)*.71))/8.0;',
+        '  float s2=(sA(vUv+vec2(o2.x,0.))+sA(vUv-vec2(o2.x,0.))+sA(vUv+vec2(0.,o2.y))+sA(vUv-vec2(0.,o2.y))+sA(vUv+o2*.71)+sA(vUv-o2*.71)+sA(vUv+vec2(o2.x,-o2.y)*.71)+sA(vUv+vec2(-o2.x,o2.y)*.71))/8.0;',
+        '  float s3=(sA(vUv+vec2(o3.x,0.))+sA(vUv-vec2(o3.x,0.))+sA(vUv+vec2(0.,o3.y))+sA(vUv-vec2(0.,o3.y))+sA(vUv+o3*.71)+sA(vUv-o3*.71)+sA(vUv+vec2(o3.x,-o3.y)*.71)+sA(vUv+vec2(-o3.x,o3.y)*.71))/8.0;',
+        '  float s4=(sA(vUv+vec2(o4.x,0.))+sA(vUv-vec2(o4.x,0.))+sA(vUv+vec2(0.,o4.y))+sA(vUv-vec2(0.,o4.y))+sA(vUv+o4*.71)+sA(vUv-o4*.71)+sA(vUv+vec2(o4.x,-o4.y)*.71)+sA(vUv+vec2(-o4.x,o4.y)*.71))/8.0;',
+        '  float halo=pow(clamp(s1*0.38+s2*0.28+s3*0.20+s4*0.14,0.,1.),1.35);',
+        '  float glowA=halo*0.62*uGlow;',
+        '  vec3 baseLit=base.rgb*(1.+0.08*uGlow)+uGlowColor*(0.06*uGlow);',
+        '  float outA=clamp(base.a+glowA*(1.-base.a),0.,1.);',
+        '  if(outA<0.01)discard;',
+        '  vec3 outRgb=(baseLit*base.a+uGlowColor*glowA*(1.-base.a))/max(outA,0.001);',
+        '  gl_FragColor=vec4(outRgb,outA);',
+        '}'
+      ].join('\n'),
+      transparent: true, depthTest: false, depthWrite: false, toneMapped: false
+    });
+  }
 
   /* depth lookup for placing effects at the right depth */
   let depthAt = () => .3;
@@ -949,10 +1023,24 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
   });
   /* cropped cut-outs: each plane is only as big as its picture and sits at CFG.rect (x, y on the canvas) */
   [['plant', tPlant, 1.2], ['keyboard', tKey, 1.4], ['radio', tRad, 1.6], ['lumie', tLumie, 3], ['mug', tMug, 4], ['lamp', tLamp, 5]].forEach(([n, t, o]) => {
-    const r = CFG.rect[n], m = new THREE.Mesh(new THREE.PlaneGeometry(r[2], r[3]), mat(t)); m.renderOrder = o;
+    const r = CFG.rect[n];
+    const isInteractive = n === 'radio' || n === 'lumie' || n === 'mug';
+    const lm = isInteractive ? glowLayerMat(t, r[2], r[3], HOV_COLORS[n] || 0xffd98a) : mat(t);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(r[2], r[3]), lm); m.renderOrder = o;
     const cx = r[0] + r[2] / 2 - IMG_W / 2, cy = -(r[1] + r[3] / 2 - IMG_H / 2); m.position.set(cx, cy, 0); world.add(m);
-    layers[n] = { mesh: m, d: CFG.depth[n], tex: t, r, cx, cy };
+    layers[n] = { mesh: m, d: CFG.depth[n], tex: t, r, cx, cy, glow: 0, isInteractive };
   });
+
+  /* ---- crisp SVG edge + inner glow overlay for baked midground hotspots (gallery, tarot, server, phone) ---- */
+  const edgeSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  edgeSvg.id = 'edgeGlowSvg';
+  edgeSvg.setAttribute('aria-hidden', 'true');
+  const edgePoly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+  edgePoly.setAttribute('class', 'edge-glow-shape');
+  const edgeInner = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+  edgeInner.setAttribute('class', 'edge-glow-inner');
+  edgeSvg.append(edgeInner, edgePoly);
+  document.body.appendChild(edgeSvg);
 
   /* ---- effects ---- */
   const GL = glowTex(), GL2 = glowTex(.5);
@@ -978,18 +1066,29 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
     const g = c.getContext('2d'); g.drawImage(layers[n].tex.image, 0, 0, cw, ch); alphaData[n] = { d: g.getImageData(0, 0, cw, ch).data, cw };
   }catch(e){} });
   const polyHit = (p, x, y) => { let r = false; for(let i = 0, j = p.length - 1; i < p.length; j = i++){ if(((p[i][1] > y) !== (p[j][1] > y)) && (x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0])) r = !r; } return r; };
-  function hitTest(ix, iy){
+  function hitTest(ix, iy, forTouch){
     const order = ['lumie', 'mug', 'phone', 'server', 'radio', 'gallery', 'tarot'];
     for(const id of order){
       const h = CFG.hot[id], L = h.alpha && layers[h.alpha], x = ix - (L ? L.sx || 0 : 0), y = iy - (L ? L.sy || 0 : 0), A = h.alpha && alphaData[h.alpha];
       if(A){                                   /* pixel-accurate: the cut-out's own alpha */
         const lx = Math.floor(x - L.r[0]), ly = Math.floor(y - L.r[1]);
         if(lx >= 0 && ly >= 0 && lx < L.r[2] && ly < L.r[3] && A.d[(((ly >> 2) * A.cw) + (lx >> 2)) * 4 + 3] > 40) return id;
-        continue;
+        if(!forTouch) continue;
       }
       if(h.ell){ const e = h.ell; if(((x - e[0]) / e[2]) ** 2 + ((y - e[1]) / e[3]) ** 2 < 1) return id; }
       else if(h.rect){ if(x >= h.rect[0] && x <= h.rect[2] && y >= h.rect[1] && y <= h.rect[3]) return id; }
       else if(h.poly && polyHit(h.poly, x, y)) return id;
+    }
+    if(forTouch || COARSE){
+      const pad = 28 / Math.max(scale, 0.2);
+      let bestId = null, bestD = pad;
+      for(const id of order){
+        const h = CFG.hot[id], L = h.alpha && layers[h.alpha];
+        const cx = h.c[0] + (L ? L.sx || 0 : 0), cy = h.c[1] + (L ? L.sy || 0 : 0);
+        const d = Math.hypot(ix - cx, iy - cy);
+        if(d < bestD){ bestD = d; bestId = id; }
+      }
+      if(bestId) return bestId;
     }
     return null;
   }
@@ -1001,13 +1100,23 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
   /* ---- camera / layout ---- */
   const cur = { x: 1344, y: 756, z: 1 }, want = { x: 1344, y: 756, z: 1 };
   let view = 'home', panelShift = 0, mx = 0, my = 0, tx = 0, ty = 0, scale = 1, wx = 0, wy = 0;
-  window.UI.onfocus = id => { lastInput = performance.now(); view = id || 'home'; Object.assign(want, CFG.views[view] || CFG.views.home); };
+  let panOffsetX = 0, panVelX = 0, panPointerId = null, panLastX = 0, panLastT = 0, wasPanning = false;
+  window.UI.onfocus = id => {
+    lastInput = performance.now();
+    view = id || 'home';
+    hovered = null;
+    if(id){ panOffsetX = 0; panVelX = 0; }
+    Object.keys(ringCache).forEach(k => delete ringCache[k]);
+    Object.values(rings).forEach(r => r.classList.remove('pressed'));
+    window.RoomHUD && window.RoomHUD.clearTag();
+    Object.assign(want, CFG.views[view] || CFG.views.home);
+  };
   function layout(){
     W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); cam.left = -W / 2; cam.right = W / 2; cam.top = H / 2; cam.bottom = -H / 2; cam.updateProjectionMatrix();
   }
   function applyView(dt, t){
-    const portrait = W < H * 1.05, k = 1 - Math.pow(.002, dt);
-    const base = portrait ? W / IMG_W * 1.02 : Math.max(W / IMG_W, H / IMG_H) * 1.045;
+    const portrait = W < H * 1.05, k = REDUCED_MOTION ? 1 : (1 - Math.pow(.002, dt));
+    const base = portrait ? Math.max(H / IMG_H * 0.85, W / IMG_W * 1.45) : Math.max(W / IMG_W, H / IMG_H) * 1.045;
     const half = view === 'gallery' && W > 720;            /* gallery panel takes the right half */
     const zWant = half ? Math.max(1, Math.min(want.z, W * .5 * .92 / ((CFG.hot.gallery.rect[2] - CFG.hot.gallery.rect[0]) * base))) : want.z;
     ['x', 'y'].forEach(a => cur[a] += (want[a] - cur[a]) * k); cur.z += (zWant - cur.z) * k;
@@ -1015,15 +1124,25 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
     const open = !!document.body.dataset.panel && view !== 'tarot';
     const shiftTargetX = open && W > 720 ? (half ? -W / 4 : -Math.min(470, W * .36) / 2) : 0, shiftTargetY = open && W <= 720 ? H * .22 : 0;
     panelShift += (shiftTargetX - panelShift) * k; const pY = (applyView.pY = (applyView.pY || 0) + (shiftTargetY - (applyView.pY || 0)) * k);
-    wx = -(cur.x - IMG_W / 2) * scale + panelShift; wy = (cur.y - IMG_H / 2) * scale + pY;
     const wi = IMG_W * scale, hi = IMG_H * scale;
-    if(wi > W) wx = Math.max(-(wi - W) / 2 + panelShift * 0, Math.min((wi - W) / 2, wx)); else wx = panelShift * 0;
+    const maxPanX = Math.max(0, (wi - W) / 2);
+    if(view === 'home' && panPointerId === null && Math.abs(panVelX) > 0.01){
+      panOffsetX += panVelX * dt * 60;
+      panVelX *= Math.pow(.001, dt);
+    }
+    panOffsetX = Math.max(-maxPanX, Math.min(maxPanX, panOffsetX));
+    if(Math.abs(panOffsetX) === maxPanX) panVelX = 0;
+    wx = -(cur.x - IMG_W / 2) * scale + panelShift + (view === 'home' ? panOffsetX : 0); wy = (cur.y - IMG_H / 2) * scale + pY;
+    if(wi > W) wx = Math.max(-(wi - W) / 2, Math.min((wi - W) / 2, wx)); else wx = 0;
     if(hi > H) wy = Math.max(-(hi - H) / 2, Math.min((hi - H) / 2, wy)); else wy = pY;
     world.scale.setScalar(scale); world.position.set(wx, wy, 0);
-    /* parallax: mouse, or a slow automatic sway on touch screens and when nobody is moving */
-    const idle = performance.now() - lastInput > 3500 || COARSE;
-    const gx = idle ? Math.sin(t * .35) * .45 : tx, gy = idle ? Math.cos(t * .27) * .3 : ty;
-    mx += (gx - mx) * (1 - Math.pow(.02, dt)); my += (gy - my) * (1 - Math.pow(.02, dt));
+    /* parallax: mouse, gyro (on mobile when active), or a slow automatic sway */
+    const gyro = window.RoomParallax;
+    const useGyro = COARSE && gyro && gyro.active;
+    const idle = !useGyro && (performance.now() - lastInput > 3500 || COARSE);
+    const gx = REDUCED_MOTION ? 0 : (useGyro ? gyro.x * .85 : (idle ? Math.sin(t * .35) * .45 : tx));
+    const gy = REDUCED_MOTION ? 0 : (useGyro ? gyro.y * .65 : (idle ? Math.cos(t * .27) * .3 : ty));
+    mx += (gx - mx) * (REDUCED_MOTION ? 1 : (1 - Math.pow(.02, dt))); my += (gy - my) * (REDUCED_MOTION ? 1 : (1 - Math.pow(.02, dt)));
     const amp = CFG.parallax / Math.pow(cur.z, .9);
     const sh = d => -(d - CFG.focusDepth) * amp;           /* near things drift opposite to the cursor, like looking around */
     midMat.uniforms.uS.value.set(-mx * amp / IMG_W, my * amp / IMG_H);
@@ -1043,7 +1162,16 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
     'Ask me anything about ZiJun *(｡· v ·｡)*',
     'Warm light for you ✦'
   ];
-  const pickLine = a => a[(Math.random() * a.length) | 0];
+  const pickLine = a => {
+    const WST = window.ZiJunWorld;
+    if(WST && Math.random() < 0.35){
+      const st = WST.read();
+      if(WST.hasTodayTarot(st)) return '*buzz* Still thinking about ' + st.tarot.cards[0] + ' today ✦';
+      if(st.pet.pats > 0) return '*buzz* Thanks for visiting me on Classic mode! (' + st.pet.pats + ' pats)';
+    }
+    return a[(Math.random() * a.length) | 0];
+  };
+  window.UI.onTarotDone = card => { say('*buzz* Today\'s card: ' + card + ' ✦', 4200, true); };
   function say(t, ms, silentAudio){
     if(window.UI.current || view !== 'home') return;
     bubbleEl.textContent = t;
@@ -1054,23 +1182,79 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
     }
   }
   canvas.addEventListener('pointermove', e => {
+    if(e.pointerType === 'touch'){
+      if(entered && panPointerId === e.pointerId && view === 'home'){
+        const now = performance.now();
+        const dx = e.clientX - panLastX;
+        const dtMs = Math.max(1, now - panLastT);
+        if(downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 10) wasPanning = true;
+        if(wasPanning){
+          panOffsetX += dx;
+          panVelX = (dx / dtMs) * 16;
+        }
+        panLastX = e.clientX; panLastT = now;
+      }
+      return;
+    }
     tx = e.clientX / W * 2 - 1; ty = e.clientY / H * 2 - 1;
-    if(!entered || e.pointerType === 'touch') return;
-    const p = toImage(e.clientX, e.clientY), id = hitTest(p[0], p[1]);
+    if(!entered) return;
+    const p = toImage(e.clientX, e.clientY), id = hitTest(p[0], p[1], false);
     if(id !== hovered){
       hovered = id;
       canvas.style.cursor = id ? 'pointer' : 'default';
+      if(id && window.RoomHUD) window.RoomHUD.sfx('hover');
       if(id === 'lumie' && !window.UI.current && view === 'home'){
         say(pickLine(['*buzz* Welcome to the desk!', 'Lumie is here. Don\'t worry.', 'Ask me anything about ZiJun *(｡· v ·｡)*']), 2800, true);
       }
     }
-    if(id){ labelEl.textContent = CFG.hot[id].label; labelEl.style.left = e.clientX + 'px'; labelEl.style.top = e.clientY + 'px'; labelEl.classList.add('on'); } else labelEl.classList.remove('on');
+    if(id){
+      if(window.RoomHUD) window.RoomHUD.setTag(id, e.clientX, e.clientY, false);
+      else {
+        labelEl.textContent = CFG.hot[id].label;
+        labelEl.style.transform = 'translate3d(' + Math.round(e.clientX + 14) + 'px,' + Math.round(e.clientY + 14) + 'px,0)';
+        labelEl.classList.add('on');
+      }
+    } else if(window.RoomHUD) window.RoomHUD.clearTag();
+    else labelEl.classList.remove('on');
   });
-  canvas.addEventListener('pointerleave', () => { hovered = null; labelEl.classList.remove('on'); });
-  canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; window.UI.unlockVoice && window.UI.unlockVoice(); });
+  canvas.addEventListener('pointerleave', () => { hovered = null; if(window.RoomHUD) window.RoomHUD.clearTag(); else labelEl.classList.remove('on'); });
+  canvas.addEventListener('pointerdown', e => {
+    downAt = [e.clientX, e.clientY];
+    wasPanning = false;
+    if(e.pointerType === 'touch'){
+      panPointerId = e.pointerId;
+      panLastX = e.clientX;
+      panLastT = performance.now();
+      panVelX = 0;
+    }
+    window.UI.unlockVoice && window.UI.unlockVoice();
+    window.RoomHUD && window.RoomHUD.unlockAudio();
+    if(entered){
+      const hp = toImage(e.clientX, e.clientY), hid = hitTest(hp[0], hp[1], e.pointerType === 'touch');
+      if(hid && rings[hid]){
+        const ringEl = rings[hid];
+        ringEl.classList.remove('pressed');
+        void ringEl.offsetWidth;
+        ringEl.classList.add('pressed');
+        clearTimeout(ringEl._pressT);
+        ringEl._pressT = setTimeout(() => ringEl.classList.remove('pressed'), 420);
+        hoverGlowId = hid; tapGlowUntil = performance.now() + 550;
+        if(e.pointerType === 'touch' && window.RoomHUD) window.RoomHUD.setTag(hid, 0, 0, true);
+      }
+    }
+  });
+  canvas.addEventListener('pointercancel', e => {
+    if(e.pointerId === panPointerId) panPointerId = null;
+    downAt = null; wasPanning = false;
+  });
   canvas.addEventListener('pointerup', e => {
-    if(!downAt || !entered) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null; if(moved > 8) return;
-    const p = toImage(e.clientX, e.clientY), id = hitTest(p[0], p[1]);
+    if(e.pointerId === panPointerId) panPointerId = null;
+    if(!downAt || !entered){ downAt = null; wasPanning = false; return; }
+    const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
+    const panned = wasPanning || moved > 10;
+    downAt = null; wasPanning = false;
+    if(panned) return;
+    const p = toImage(e.clientX, e.clientY), id = hitTest(p[0], p[1], e.pointerType === 'touch');
     if(id){
       if(id === window.UI.current) window.UI.close();
       else window.UI.open(id);
@@ -1081,9 +1265,9 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
   canvas.addEventListener('keydown', e => { if(e.key === 'Escape') window.UI.close(); });
   window.UI.onsay = m => { mood = m; moodUntil = performance.now() + 1600; };
   window.UI.onmusic = on => { musicOn = on; };
-  window.UI.onenter = () => { entered = true; if(isPhone) lockLandscape(); setTimeout(() => say('*buzz* Welcome to the desk!', 4200), 1200); };
+  window.UI.onenter = () => { entered = true; setTimeout(() => say('*buzz* Welcome to the desk!', 4200), 1200); };
   ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true }));
-  addEventListener('resize', () => { layout(); setDpr(); });
+  addEventListener('resize', () => { Object.keys(ringCache).forEach(k => delete ringCache[k]); layout(); setDpr(); });
 
   /* ---- effects level (Full / Light) ---- */
   function setDpr(){ DPR = Math.min(window.devicePixelRatio || 1, LIGHT ? 1 : 1.5); renderer.setPixelRatio(DPR); layout(); }
@@ -1098,34 +1282,18 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
   let perfN = 0, perfSum = 0, perfSkip = 0, perfLast = 0;
   function perfWatch(ts){ const ms = ts - perfLast; perfLast = ts; if(ms > 250 || ++perfSkip < 90) return; perfSum += ms; if(++perfN >= 120){ const avg = perfSum / perfN; perfN = 0; perfSum = 0; if(avg > 1000 / (LIGHT ? 30 : 60) * 1.7 && !LIGHT) setFx(true, true); } }
 
-  /* ---- phones: this room is landscape only. Try to lock it automatically (Android Chrome, needs fullscreen);
-          where the phone cannot lock (iPhone), a card asks the visitor to turn the phone. ---- */
-  const isPhone = COARSE && Math.min(screen.width, screen.height) <= 600;
-  const rotBox = $('#rotate'), isPortrait = () => innerHeight > innerWidth * 1.05;
-  async function lockLandscape(){
-    let ok = false;
-    try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); }catch(e){}
-    try{ if(screen.orientation && screen.orientation.lock){ await screen.orientation.lock('landscape'); ok = true; } }catch(e){}
-    return ok;
-  }
-  const syncRotate = () => { if(rotBox) rotBox.hidden = !(isPhone && isPortrait()); };
-  if(rotBox){
-    $('#rotLock').addEventListener('click', async () => { const ok = await lockLandscape(); if(!ok) $('#rotNote').textContent = 'This phone cannot lock the screen by itself. Turn off rotation lock in your settings, then turn the phone sideways.'; syncRotate(); });
-    addEventListener('resize', syncRotate); addEventListener('orientationchange', syncRotate);
-    if(screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', syncRotate);
-    addEventListener('pagehide', () => { try{ screen.orientation.unlock(); }catch(e){} });
-    if(isPhone){ const first = () => { removeEventListener('pointerup', first); if(!document.fullscreenElement) lockLandscape(); }; addEventListener('pointerup', first); }
-    syncRotate();
-  }
+  /* ---- portrait phones are now unlocked and playable with handheld touch panning ---- */
+  const rotBox = $('#rotate');
+  if(rotBox) rotBox.hidden = true;
 
   /* ---- loop ---- */
   const clock = new THREE.Clock(), tarotEl = $('#tarotOverlay'); let frames = 0;
+  const ringCache = {}, lastBubble = { x: null, y: null }, lastVoicePos = { x: null, y: null };
   layout();
   function tick(ts){
     requestAnimationFrame(tick);
     if(document.hidden) return;
     if(tarotEl && tarotEl.classList.contains('on')) return;
-    if(frames >= 3 && rotBox && !rotBox.hidden) return;                          /* phone held upright: nothing to draw yet */                      /* full-screen tarot covers the room */
     const idleLoop = document.body.classList.contains('show-welcome') || (performance.now() - lastInput > 8000);
     const cap = idleLoop ? 24 : (LIGHT ? 30 : 60);
     if(ts - lastFrame < 1000 / cap - 3) return; lastFrame = ts;
@@ -1133,33 +1301,68 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, now = performance.now();
     const sh = applyView(dt, t);
 
-    /* cut-out layers: depth shift + Lumie breathing / bounce */
+    /* cut-out layers: depth shift + Lumie breathing / bounce + silhouette edge & inner glow */
     const happy = mood === 'happy' && now < moodUntil;
+    const activeGlowId = (entered && !window.UI.current) ? (hovered || (now < tapGlowUntil ? hoverGlowId : null)) : null;
+    const pulseGlow = REDUCED_MOTION ? 1 : (0.9 + Math.sin(t * 4.5) * 0.1);
     Object.keys(layers).forEach(n => {
       const L = layers[n], m = L.mesh, sx = sh(L.d) * mx, sy = sh(L.d) * my; let bob = 0, ssx = 1, ssy = 1;
-      if(n === 'lumie'){ bob = (happy ? Math.abs(Math.sin(t * 8)) * 16 : 0) + (musicOn ? Math.sin(t * 5) * 3 : 0); ssx = 1 + Math.sin(t * 1.7) * .003; ssy = 1 + Math.sin(t * 1.7 + .4) * .007 + (mood === 'thinking' ? Math.sin(t * 3) * .003 : 0); }
+      const isHovLayer = activeGlowId === n;
+      if(isHovLayer && !REDUCED_MOTION){ ssx *= 1.028; ssy *= 1.028; }
+      if(L.isInteractive && m.material.uniforms){
+        const gTarget = isHovLayer ? pulseGlow : 0;
+        L.glow += (gTarget - L.glow) * Math.min(1, dt * 11);
+        if(Math.abs(L.glow) < 0.004 && !isHovLayer) L.glow = 0;
+        m.material.uniforms.uGlow.value = L.glow;
+      }
+      if(n === 'lumie' && !REDUCED_MOTION){ bob = (happy ? Math.abs(Math.sin(t * 8)) * 16 : 0) + (musicOn ? Math.sin(t * 5) * 3 : 0); ssx *= 1 + Math.sin(t * 1.7) * .003; ssy *= 1 + Math.sin(t * 1.7 + .4) * .007 + (mood === 'thinking' ? Math.sin(t * 3) * .003 : 0); }
       const lx = CFG.lumieFoot[0] - IMG_W / 2, ly = -(CFG.lumieFoot[1] - IMG_H / 2);     /* Lumie's feet: scale around them */
       m.scale.set(ssx, ssy, 1); m.position.set(L.cx + sx + (n === 'lumie' ? (lx - L.cx) * (1 - ssx) : 0), L.cy - sy + bob + (n === 'lumie' ? (ly - L.cy) * (1 - ssy) : 0), 0); L.sx = sx; L.sy = sy;
     });
+    /* midground baked hotspots (gallery, tarot, server, phone): crisp SVG edge outline + inner glow */
+    if(activeGlowId && !layers[activeGlowId] && CFG.hot[activeGlowId]){
+      const gh = CFG.hot[activeGlowId];
+      const pts = gh.poly
+        ? gh.poly
+        : [[gh.rect[0], gh.rect[1]], [gh.rect[2], gh.rect[1]], [gh.rect[2], gh.rect[3]], [gh.rect[0], gh.rect[3]]];
+      const pStr = pts.map(p => { const sp = toScreen(p[0], p[1]); return sp[0].toFixed(1) + ',' + sp[1].toFixed(1); }).join(' ');
+      const col = HOV_CSS[activeGlowId] || '#ffd98a';
+      edgeSvg.style.setProperty('--ec', col);
+      edgePoly.setAttribute('points', pStr);
+      edgeInner.setAttribute('points', pStr);
+      edgeSvg.classList.add('on');
+    } else {
+      edgeSvg.classList.remove('on');
+    }
     /* every tracked effect drifts with its own depth */
     fx.forEach(e => { e.obj.position.set(e.x - IMG_W / 2 + sh(e.d) * mx, -(e.y - IMG_H / 2) - sh(e.d) * my, 0); });
 
-    bulbs.forEach((s, i) => { s.material.opacity = .42 + Math.sin(t * 2 + i * 1.7) * .12 + Math.sin(t * 5.3 + i) * .05; });
-    boke.forEach((s, i) => { s.material.opacity = .1 + Math.sin(t * .8 + i * 2) * .04; });
-    leds.forEach((s, i) => { s.material.opacity = Math.sin(t * (4 + i * 1.3) + i) > -.35 ? .85 : .15; });
-    lampGlow.material.opacity = .34 + Math.sin(t * .9) * .03 + Math.sin(t * 7.1) * .012; lampPool.material.opacity = .1 + Math.sin(t * .9) * .015;
-    radioGlow.material.opacity += ((musicOn ? .28 + Math.sin(t * 6) * .08 : 0) - radioGlow.material.opacity) * .1;
-    drops.forEach(e => { if(!e.obj.visible) return; e.y += e.v * dt; if(e.y > e.p[3]) resetDrop(e, false); const f = Math.min(1, (e.y - e.p[1]) / 40, (e.p[3] - e.y) / 40); e.obj.material.opacity = Math.max(0, f) * e.o; });
-    steam.forEach(e => { if(!e.obj.visible) return; const p = (t * .1 * e.k + e.ph) % 1, w = 46 + p * 90;
-      e.x = CFG.steamAt[0] + Math.sin(p * 5.5 + e.ph * 9) * 20 * (.3 + p) + (e.ph - .5) * 26 * p; e.y = CFG.steamAt[1] - p * 250;
-      e.obj.material.opacity = Math.pow(Math.sin(p * 3.14), 1.2) * .55; e.obj.material.rotation = Math.sin(p * 4 + e.ph * 6) * .35; e.obj.scale.set(w, w * 1.7, 1); });
-    dust.forEach(e => { if(!e.obj.visible) return; e.x += (e.vx + Math.sin(t * .5 + e.ph) * 3) * dt; e.y += e.vy * dt; if(e.y < 80){ e.y = 1220; e.x = 320 + Math.random() * 2300; } e.obj.material.opacity = .25 + Math.sin(t * 1.3 + e.ph) * .2; });
+    radioGlow.material.opacity += ((musicOn ? (REDUCED_MOTION ? .28 : .28 + Math.sin(t * 6) * .08) : 0) - radioGlow.material.opacity) * .1;
+    if(!REDUCED_MOTION){
+      bulbs.forEach((s, i) => { s.material.opacity = .42 + Math.sin(t * 2 + i * 1.7) * .12 + Math.sin(t * 5.3 + i) * .05; });
+      boke.forEach((s, i) => { s.material.opacity = .1 + Math.sin(t * .8 + i * 2) * .04; });
+      leds.forEach((s, i) => { s.material.opacity = Math.sin(t * (4 + i * 1.3) + i) > -.35 ? .85 : .15; });
+      lampGlow.material.opacity = .34 + Math.sin(t * .9) * .03 + Math.sin(t * 7.1) * .012; lampPool.material.opacity = .1 + Math.sin(t * .9) * .015;
+      drops.forEach(e => { if(!e.obj.visible) return; e.y += e.v * dt; if(e.y > e.p[3]) resetDrop(e, false); const f = Math.min(1, (e.y - e.p[1]) / 40, (e.p[3] - e.y) / 40); e.obj.material.opacity = Math.max(0, f) * e.o; });
+      steam.forEach(e => { if(!e.obj.visible) return; const p = (t * .1 * e.k + e.ph) % 1, w = 46 + p * 90;
+        e.x = CFG.steamAt[0] + Math.sin(p * 5.5 + e.ph * 9) * 20 * (.3 + p) + (e.ph - .5) * 26 * p; e.y = CFG.steamAt[1] - p * 250;
+        e.obj.material.opacity = Math.pow(Math.sin(p * 3.14), 1.2) * .55; e.obj.material.rotation = Math.sin(p * 4 + e.ph * 6) * .35; e.obj.scale.set(w, w * 1.7, 1); });
+      dust.forEach(e => { if(!e.obj.visible) return; e.x += (e.vx + Math.sin(t * .5 + e.ph) * 3) * dt; e.y += e.vy * dt; if(e.y < 80){ e.y = 1220; e.x = 320 + Math.random() * 2300; } e.obj.material.opacity = .25 + Math.sin(t * 1.3 + e.ph) * .2; });
+    }
 
-    /* hotspot rings + speech bubble */
+    /* hotspot rings + speech bubble (GPU translate3d, cached) */
     const showRings = entered && !window.UI.current;
     Object.keys(rings).forEach(id => {
-      const el = rings[id], h = CFG.hot[id], L = h.alpha && layers[h.alpha], p = toScreen(h.c[0] + (L ? L.sx || 0 : 0), h.c[1] + (L ? L.sy || 0 : 0)), isHov = hovered === id;
-      el.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px)' + (isHov ? ' scale(1.3)' : '');
+      const el = rings[id], h = CFG.hot[id], L = h.alpha && layers[h.alpha], isHov = hovered === id;
+      if(showRings){
+        const p = toScreen(h.c[0] + (L ? L.sx || 0 : 0), h.c[1] + (L ? L.sy || 0 : 0));
+        const rx = Math.round(p[0] * 2) / 2, ry = Math.round(p[1] * 2) / 2;
+        const key = rx + ',' + ry + ',' + (isHov ? 1 : 0);
+        if(ringCache[id] !== key){
+          ringCache[id] = key;
+          el.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0)' + (isHov ? ' scale(1.22)' : '');
+        }
+      }
       el.classList.toggle('on', showRings && !isHov); el.classList.toggle('hov', showRings && isHov);
     });
     if(window.UI.current || view !== 'home'){
@@ -1167,7 +1370,15 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
     } else {
       nextLine -= dt; if(nextLine <= 0 && entered){ say(pickLine(LINES), 3600); nextLine = 16 + Math.random() * 10; }
       if(sayUntil && now > sayUntil){ bubbleEl.classList.remove('on'); sayUntil = 0; }
-      if(sayUntil){ const b = toScreen(CFG.bubbleAt[0], CFG.bubbleAt[1]); bubbleEl.style.left = Math.max(110, Math.min(W - 110, b[0])) + 'px'; bubbleEl.style.top = Math.max(90, b[1] - 6) + 'px'; }
+      if(sayUntil){
+        const b = toScreen(CFG.bubbleAt[0], CFG.bubbleAt[1]);
+        const bx = Math.round(Math.max(110, Math.min(W - 110, b[0]))), by = Math.round(Math.max(90, b[1] - 6));
+        if(lastBubble.x !== bx || lastBubble.y !== by){
+          lastBubble.x = bx; lastBubble.y = by;
+          bubbleEl.style.setProperty('--bx', bx + 'px');
+          bubbleEl.style.setProperty('--by', by + 'px');
+        }
+      }
     }
 
     if(lumieVoiceFloatingBtn){
@@ -1176,10 +1387,14 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
         const lx = CFG.lumieBtn[0] + (L ? L.sx || 0 : 0);
         const ly = CFG.lumieBtn[1] + (L ? L.sy || 0 : 0);
         const vp = toScreen(lx, ly);
-        lumieVoiceFloatingBtn.style.left = Math.max(20, Math.min(W - 20, vp[0])) + 'px';
-        lumieVoiceFloatingBtn.style.top = Math.max(20, Math.min(H - 20, vp[1])) + 'px';
-        lumieVoiceFloatingBtn.style.display = 'flex';
-      } else {
+        const vx = Math.round(Math.max(24, Math.min(W - 24, vp[0]))), vy = Math.round(Math.max(24, Math.min(H - 24, vp[1])));
+        if(lastVoicePos.x !== vx || lastVoicePos.y !== vy){
+          lastVoicePos.x = vx; lastVoicePos.y = vy;
+          lumieVoiceFloatingBtn.style.setProperty('--vx', vx + 'px');
+          lumieVoiceFloatingBtn.style.setProperty('--vy', vy + 'px');
+        }
+        if(lumieVoiceFloatingBtn.style.display !== 'flex') lumieVoiceFloatingBtn.style.display = 'flex';
+      } else if(lumieVoiceFloatingBtn.style.display !== 'none'){
         lumieVoiceFloatingBtn.style.display = 'none';
       }
     }
@@ -1191,7 +1406,5 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
 }
 setTimeout(() => { if(!window.__roomBooted && window.__fatal) window.__fatal('The room took too long to start. Try reloading, or open the classic site.'); }, 20000);
 </script>
-
-<script>setTimeout(function(){if(!window.__roomBooted&&window.__fatal)window.__fatal('The room took too long to start. Try reloading, or open the classic site.')},25000);</script>
 </body>
 </html>

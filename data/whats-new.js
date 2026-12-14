@@ -9,15 +9,27 @@ window.WHATS_NEW = [
       ['new', 'A 3D environment for Tarot replaces the old flat layout'],
       ['visual', 'Choose Light or Full graphics; Light is the default']
     ],
-    subversions: [{
-      version: '2.3.1', title: 'Better cropped layer room', date: 'Dec 11, 2026',
-      summary: 'Higher-resolution desk artwork with new layered details and animated mug steam.',
-      items: [
-        ['visual', 'New high-resolution desk artwork with sharper depth layers'],
-        ['new', 'Added hanging ivy plant and layered keyboard'],
-        ['upgrade', 'Animated rising steam wisps over the mug']
-      ]
-    }]
+    subversions: [
+      {
+        version: '2.3.2', title: 'Smoother play & motion', date: 'Dec 15, 2026',
+        summary: 'Handheld portrait play on phones, soft object hover glow, and smoother cross-room feel.',
+        items: [
+          ['upgrade', 'Unlocked portrait play on phones with touch panning, taller translucent menus, and bigger tap targets'],
+          ['visual', 'Soft outer glow on desk objects and gentle inner glow on screen, rack, contact, and tarot'],
+          ['new', 'Game-style inspect labels, dock scroll arrows, and subtle UI sounds'],
+          ['upgrade', 'Daily tarot readings, radio track memory, and classic pet pats now carry across pages']
+        ]
+      },
+      {
+        version: '2.3.1', title: 'Better cropped layer room', date: 'Dec 11, 2026',
+        summary: 'Higher-resolution desk artwork with new layered details and animated mug steam.',
+        items: [
+          ['visual', 'New high-resolution desk artwork with sharper depth layers'],
+          ['new', 'Added hanging ivy plant and layered keyboard'],
+          ['upgrade', 'Animated rising steam wisps over the mug']
+        ]
+      }
+    ]
   },
   {
     version: '2.2', title: 'The cozy room', date: 'Nov 15 – Dec 3, 2026', image: 'version/v2.2.webp',

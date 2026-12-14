@@ -26,6 +26,7 @@
     body {
       margin: 0;
       min-height: 100vh;
+      min-height: 100dvh;
       background:
         radial-gradient(circle at 50% 0%, rgba(66, 232, 212, 0.14), transparent 34rem),
         radial-gradient(circle at 84% 24%, rgba(139, 92, 246, 0.16), transparent 28rem),
@@ -309,6 +310,7 @@
 
     .hero {
       min-height: 100vh;
+      min-height: 100dvh;
       display: grid;
       align-items: center;
       padding-top: 130px;
@@ -1607,7 +1609,7 @@
       z-index: 99;
       display: flex;
       width: min(420px, calc(100vw - 32px));
-      height: min(560px, calc(100vh - 140px));
+      height: min(560px, calc(100dvh - 140px));
       border: 4px solid #213a27;
       border-radius: 0;
       background-color: #dfe8c3;
@@ -1948,8 +1950,13 @@
 
       #hub-chat-panel {
         width: calc(100vw - 16px);
-        height: calc(100vh - 100px);
+        height: calc(100dvh - 100px);
         border-radius: 14px;
+      }
+
+      .chat-mic, .chat-voice-btn {
+        width: 44px;
+        height: 44px;
       }
     }
 
@@ -3562,10 +3569,10 @@
     }
     .tarot-tool:hover { color: var(--text); border-color: rgba(66, 232, 212, 0.5); }
     #tarotFrame { display: block; width: 100%; height: min(84vh, 820px); border: 0; background: #080a10; }
-    .tarot-frame-wrap:fullscreen { width: 100vw; height: 100vh; }
-    .tarot-frame-wrap:fullscreen #tarotFrame { height: calc(100vh - 46px); }
+    .tarot-frame-wrap:fullscreen { width: 100vw; height: 100dvh; }
+    .tarot-frame-wrap:fullscreen #tarotFrame { height: calc(100dvh - 46px); }
     .tarot-frame-wrap.fake-full { position: fixed; inset: 0; z-index: 200; }
-    .tarot-frame-wrap.fake-full #tarotFrame { height: calc(100vh - 46px); }
+    .tarot-frame-wrap.fake-full #tarotFrame { height: calc(100dvh - 46px); }
 
     /* ---------- Tarot Ko-fi Banner ---------- */
     .tarot-kofi-banner {
@@ -3748,7 +3755,7 @@
       .srv-code { display: none; }
       .tarot-launch-wrap { min-height: 380px; }
       .tarot-tool span { display: none; }
-      #tarotFrame { height: 78vh; }
+      #tarotFrame { height: 78dvh; }
     }
     @media (prefers-reduced-motion: reduce) {
       .srv-led, .hub-ask-ghost.typing::after { animation: none; }

@@ -42,3 +42,13 @@ Before pushing a **big update**, add it to `data/whats-new.js` in the same commi
   `docs/HANDOVER.md`, and stop. Don't guess.
 - If something fails twice, stop and report. Don't say it works unless you tested it.
 - Finish by updating `docs/HANDOVER.md`: what changed, how it was tested, what is left.
+
+## Taste Profile & Execution Blueprint
+- **Identity:** ZiJun Hub must feel like a **playable, modern indie-game main menu & cozy dev room** (Persona, Zenless Zone Zero, VA-11 Hall-A, Inscryption)—never a generic corporate webpage.
+- **4 Core Experience Goals:**
+  1. Mobile-first 60fps handheld playability (`100dvh`, `overscroll-behavior: none`, `env(safe-area-inset-*)`, touch pan + `>= 44px` hitboxes, bottom HUD dock).
+  2. Alive idle world (breathing light, cursor/gyro parallax, `prefers-reduced-motion` support).
+  3. Zero dead hover/tap states (immediate highlight/glow, snappy transform feedback, diegetic inspect tags).
+  4. Cross-room retention loops (`room.html`, `index.html`, `tarot/`, and `pet/` connected via `zj_world_v1` in `localStorage`).
+- **Constraint:** Zero-build, lightweight vanilla web, 100% static GitHub Pages.
+- **Active Phased Spec:** Follow `PLAN.md` one phase at a time and preserve all Do-Not-Break Invariants listed there.

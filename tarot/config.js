@@ -73,12 +73,12 @@ window.TAROT_CONFIG = Object.freeze({
 
   // --- Debug menu --------------------------------------------------------
   // HIDDEN for visitors (the files are kept for backend editing).
-  // Shown only on localhost, or in your own browser after you run this once in
-  // the DevTools console of the tarot page:  localStorage.tarot_debug = '1'
+  // Shown only after an explicit debug opt-in: add ?debug=1, or run this once
+  // in your own browser's DevTools console:  localStorage.tarot_debug = '1'
   // (turn off again with: localStorage.removeItem('tarot_debug')).
   DEBUG_MENU: (function () {
     try {
-      return ['localhost', '127.0.0.1'].indexOf(location.hostname) !== -1 ||
+      return /(?:[?&])debug=1\b/.test(location.search) ||
              localStorage.getItem('tarot_debug') === '1';
     } catch (e) { return false; }
   })()

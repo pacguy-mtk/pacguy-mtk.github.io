@@ -22,7 +22,7 @@
   --header-height:56px;--cyan-neon:#9ee7ff;--text-main:var(--ink);--text-muted:var(--mauve);--slate-border:rgba(185,169,220,.3);--danger:#f87171;--gold-light:var(--gold1);--font-tech:var(--font-body);--font-title:var(--font-display);
   color-scheme:dark;
 }
-html,body{height:100%;margin:0}
+html,body{height:100%;height:100dvh;margin:0;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;overflow:hidden}
 #app{position:relative;height:100%;overflow:hidden;background:var(--bg);touch-action:manipulation}
 #app canvas{display:block;width:100%;height:100%;outline:none}
@@ -45,7 +45,7 @@ button{font:inherit;color:inherit}
 .btn.ghost:hover{border-color:var(--gold1);box-shadow:0 0 18px rgba(247,210,122,.2)}
 .btn:disabled{opacity:.38;cursor:default;transform:none;box-shadow:none;filter:saturate(.5)}
 .btn:focus-visible,.pill:focus-visible,.chip:focus-visible,textarea:focus-visible{outline:2px solid var(--gold1);outline-offset:3px}
-#dock{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 max(16px,env(safe-area-inset-left,0px)) 20px;pointer-events:none;transition:opacity .3s,transform .4s}
+#dock{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));pointer-events:none;transition:opacity .3s,transform .4s}
 #dock>*{pointer-events:auto}
 .rv #dock,.md #dock{opacity:0;transform:translateY(16px);pointer-events:none}.rv #dock>*,.md #dock>*{pointer-events:none}
 #hint{min-height:1.5em;text-align:center;font:italic 600 18px/1.3 var(--font-body);color:var(--ink);text-shadow:0 2px 12px #000,0 0 3px #000;animation:up .5s both}
@@ -147,9 +147,9 @@ textarea::placeholder{color:#8b7eb0}
   #rTitle{font-size:38px}.orn span{width:56px}
   .over{font-size:17px}.modal{padding:22px 18px 20px}.modal h3{font-size:32px}
   #hint{font-size:16px}.btn{padding:12px 18px;font-size:13px}
-  .brand{font-size:22px}
-  .pill{padding:7px 11px;font-size:12.5px}
-  .top-r{top:46px;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));gap:6px;flex-wrap:wrap}
+  .brand{top:calc(10px + env(safe-area-inset-top,0px));font-size:22px}
+  .pill{padding:7px 11px;font-size:12.5px;min-height:40px}
+  .top-r{top:calc(48px + env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));gap:6px;flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
@@ -262,6 +262,7 @@ textarea::placeholder{color:#8b7eb0}
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="config.js"></script>
+<script src="../js/shared/world-state.js"></script>
 <script src="tarot-data.js"></script>
 <script src="backend.js"></script>
 <script src="oracle-access.js"></script>
@@ -874,6 +875,14 @@ async function finalSynthesis(){
     if(started===true)await sleep(2500);else{const rem=2500-(performance.now()-t0);if(rem>0)await sleep(rem);}
   }
   await showRevText(formatNarrative(res.text),false);
+  try{
+    if(window.ZiJunWorld&&drawn.length){
+      const t=window.ZiJunWorld.recordTarot(drawn.map(c=>c.d.name),drawn.map(c=>!!c.rev));
+      if(window.parent&&window.parent!==window){
+        window.parent.postMessage({type:'zj:tarot-complete',tarot:t},location.origin);
+      }
+    }
+  }catch(e){}
   finalDone=true;finalRunning=false;busy=false;refreshUI();
 }
 function rereadRevelation(){

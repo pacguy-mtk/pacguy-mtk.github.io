@@ -24,7 +24,10 @@
   .dbg-toggle{background:rgba(255,255,255,.05);border:1px solid var(--slate-border);color:var(--text-muted);padding:.45rem .85rem;border-radius:6px;font-family:var(--font-tech);font-size:.8rem;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s;display:flex;align-items:center;gap:.4rem}
   .dbg-toggle:hover{background:rgba(255,255,255,.1);color:var(--text-main);border-color:var(--cyan-neon)}
   .dbg-toggle.active{background:rgba(78,250,245,.15);color:var(--cyan-neon);border-color:var(--cyan-neon)}
-  .dbg-panel{position:fixed;top:var(--header-height);left:0;right:0;z-index:1500;max-height:calc(100vh - var(--header-height) - 6px);overflow-y:auto;background:#06080f;border-bottom:2px solid var(--cyan-neon);padding:1rem 1.5rem 1.25rem;box-shadow:0 10px 30px rgba(0,0,0,.8);transform:translateY(-105%);visibility:hidden;transition:transform .25s cubic-bezier(.4,0,.2,1),visibility 0s linear .25s;user-select:text;-webkit-user-select:text}
+  .dbg-panel{position:fixed;top:var(--header-height);left:0;right:0;z-index:1500;max-height:calc(100dvh - var(--header-height) - 6px);overflow-y:auto;background:#06080f;border-bottom:2px solid var(--cyan-neon);padding:1rem 1.5rem 1.25rem;box-shadow:0 10px 30px rgba(0,0,0,.8);transform:translateY(-105%);visibility:hidden;transition:transform .25s cubic-bezier(.4,0,.2,1),visibility 0s linear .25s;user-select:text;-webkit-user-select:text}
+  .dbg-close{min-width:44px;min-height:44px;padding:.4rem .85rem;border-radius:8px;border:1px solid var(--cyan-neon);background:rgba(78,250,245,.12);color:var(--cyan-neon);font-weight:700;font-size:.82rem;cursor:pointer;flex:none}
+  .dbg-close:hover{background:rgba(78,250,245,.25)}
+  @media (max-width:760px){.dbg-panel{top:0;max-height:100dvh;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px))}}
   .dbg-panel *{user-select:text;-webkit-user-select:text}
   .dbg-panel.open{transform:none;visibility:visible;transition:transform .25s cubic-bezier(.4,0,.2,1)}
   .dbg-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.85rem;padding-bottom:.5rem;border-bottom:1px solid rgba(78,250,245,.2);gap:1rem;flex-wrap:wrap}
@@ -72,6 +75,7 @@
     <div class="dbg-head">
       <div class="dbg-title">🛠 Debug menu</div>
       <div class="dbg-warn">Temporary — remove <code>debug-menu.js</code> and its &lt;script&gt; tag before launch · shortcut: Ctrl+Shift+T</div>
+      <button type="button" class="dbg-close" id="dbg-close" aria-label="Close debug menu">✕ Close</button>
     </div>
     <div class="dbg-grid">
 
@@ -167,8 +171,10 @@
     if (v) { refresh(); renderLog(); }
   }
   toggle.addEventListener('click', () => setOpen(!open));
+  $('dbg-close').addEventListener('click', () => setOpen(false));
   window.addEventListener('keydown', e => {
     if (e.ctrlKey && e.shiftKey && (e.key === 'T' || e.key === 't')) { e.preventDefault(); setOpen(!open); }
+    else if (open && e.key === 'Escape') { e.preventDefault(); setOpen(false); }
   });
 
   // -----------------------------------------------------------------------
