@@ -2,6 +2,7 @@
     const OPENROUTER_API_KEY = "__OPENROUTER_API_KEY__";
     const LUMIE_VAPI_KEY = "__LUMIE_VAPI_KEY__";
     function isRealKey(k) { return typeof k === 'string' && k.length >= 10 && k.indexOf('__') !== 0; }
+    if (window.ZiJunWorld) window.ZiJunWorld.update(st => { st.lastRoom = 'classic'; });
 
     const bgVideo = document.querySelector(".bg-video");
     const videoToggle = document.getElementById("videoToggle");
@@ -553,6 +554,7 @@
       isDragging = false;
       petCanvas.style.cursor = 'pointer';
       if (!dragMoved) {
+        if (window.ZiJunWorld) window.ZiJunWorld.recordPetPat();
         toggleChat();
       } else {
         setPetState('idle');

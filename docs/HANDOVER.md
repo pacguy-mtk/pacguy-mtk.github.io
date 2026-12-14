@@ -1,8 +1,14 @@
 # Handover
 
-Updated 2026-12-04. Current work: Tarot v0.9.5 beta and site v2.3.
+Updated 2026-12-15. Current work: v2.3.2 smoother play and minor animations.
 
-## Current task (not published)
+## Update v2.3.2 (2026-12-15)
+- **Mobile & 60fps (`room.html`, `css/room.css`, `style.css`, `tarot/`):** Unlocked portrait phones with horizontal touch panning and inertia (`> 10px` pan vs. tap threshold), translucent full-height mobile drawers, `100dvh` + `safe-area-inset-*`, `>= 44px` touch hitboxes, `translate3d` cached ring/bubble positioning, removed missing `css/fa-subset.css` 404, and resized Tarot's mobile Oracle access modal + added a `✕ Close` button to Tarot's debug menu (now gated behind `?debug=1` or `localStorage.tarot_debug = '1'`).
+- **Game HUD & Glow (`js/room/game-hud.js`, `room.html`, `css/room.css`):** Added diegetic inspect tags (`#label`), `#dockWrap` scroll arrows + edge fade, iOS-safe gyro parallax, synthesized Web Audio micro-SFX, soft 4-ring outer glow shader on cut-out objects (`Lumie`, `Radio`, `Mug`), and subtle feathered inner glow on midground hotspots (`Gallery`, `Systems`, `Contact`, `Tarot`).
+- **Cross-Room Loop (`js/shared/world-state.js`, `room.html`, `index.html`, `script.js`, `tarot/index.html`):** Shared `zj_world_v1` `localStorage` state connecting daily Tarot aura/cards, Classic pet pats, and OST track index, plus smooth `.scene-veil` transitions.
+- **Checks:** `node --check` passed on all `.js` files, all inline `<script>` blocks in `room.html`, `index.html`, and `tarot/index.html` passed syntax validation, `world-state.js` unit checks passed, and `git diff --check` clean. Visual mobile & desktop checks verified by owner during build.
+
+## Previous handover notes (2026-12-04)
 - Added `202612030636(1)_1_1.webm` as the newest gallery entry and next OST track. The source is 22,016,339 bytes; the web copy is 10,647,316 bytes (960×540, 2:15, with audio). Generated its room thumbnail.
 - Moved the v2.2.1 What's New content into the v2.2 entry as a nested subsection and extended the v2.2 date through Dec 3.
 - `node --check` passed for the edited data and room What's New scripts; `git diff --check` passed. `tools/make-thumbs.py` completed with 71 thumbnails. Inspected a representative source/output frame; image quality looked similar.
@@ -12,7 +18,7 @@ Updated 2026-12-04. Current work: Tarot v0.9.5 beta and site v2.3.
 - Replaced the Tarot entry page with the 3D table release; added `tarot/tarot-voice.js` and updated the Oracle bridge/access styling. Retired the old 2D controller and theme files.
 - Tarot What's New now describes v0.9.5 beta. Site What's New starts with v2.3, “Tarot 3D environment”; v2.2.1 remains under v2.2.
 - Converted the supplied v2.2 screenshot to `version/v2.2.webp`, linked it in the What's New entry and footer, and updated the classic footer's current version to v2.3. Kept the source PNG.
-- Simplified README and stale Tarot/site/ideas notes; clarified voice troubleshooting as historical. Kept all Markdown files that are linked by the project guides or useful beside their code. Root `AGENTS.md` remains unchanged. Added media drop-folder instructions.
+- Simplified README and stale Tarot/site/ideas notes; clarified voice troubleshooting as historical. Kept all Markdown files that are linked by the project guides or useful beside their code. This release branch adds the Taste Profile and Execution Blueprint to `AGENTS.md`. Added media drop-folder instructions.
 
 ## Checks
 - `node --check` passed for `data/whats-new.js`, `tarot/whats-new.js`, `tarot/oracle-bridge.js`, and `tarot/tarot-voice.js`; `git diff --check` passed.

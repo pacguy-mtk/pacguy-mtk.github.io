@@ -174,6 +174,17 @@
 
 .access-input{box-sizing:border-box;width:100%}
 .access-split{display:block}
+@media (max-width:600px){
+  .access-modal{padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+  .access-card{max-width:100%;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;padding:1.25rem 1rem 1rem;border-radius:18px!important}
+  .access-title{font-size:1.12rem;margin-bottom:.45rem;padding-right:34px}
+  .access-lead{font-size:.94rem;line-height:1.4;margin-bottom:.75rem}
+  .access-input{font-size:16px;min-height:44px}
+  .access-btn{min-height:44px;padding:.65rem .9rem}
+  .access-or{margin:.65rem 0}
+  .access-fine{margin-top:.75rem;font-size:.68rem}
+  .access-close{top:4px;right:4px;width:44px;height:44px;display:grid;place-items:center}
+}
 
 /* ---- What's new window ---- */
 .wn-overlay {
