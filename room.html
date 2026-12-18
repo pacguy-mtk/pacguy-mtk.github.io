@@ -882,7 +882,7 @@ const $ = s => document.querySelector(s);
 const IMG_W = 2688, IMG_H = 1512;
 const q = new URLSearchParams(location.search);
 const SEASON_KEY = 'zj_season_mode';
-const SEASON = (() => { try { return localStorage.getItem(SEASON_KEY) === 'xmas' ? 'xmas' : 'classic'; } catch (e) { return 'classic'; } })();
+const SEASON = (() => { try { return localStorage.getItem(SEASON_KEY) === 'classic' ? 'classic' : 'xmas'; } catch (e) { return 'xmas'; } })();
 const SEASON_DATA = {
   classic: {
     base: 'room-layers/',
@@ -996,11 +996,11 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
   const fx = [];   /* every effect that should drift with the parallax: { obj, x, y, d } */
   const track = (obj, x, y, d) => { obj.position.set(x - IMG_W / 2, -(y - IMG_H / 2), 0); world.add(obj); const e = { obj, x, y, d, ox: 0, oy: 0 }; fx.push(e); return e; };
   const mat = (t, o) => new THREE.MeshBasicMaterial(Object.assign({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }, o || {}));
-  const HOV_COLORS = { gallery: 0x42e8d4, radio: 0xffb25c, lumie: 0xb9f27c, tarot: 0xb48cff, server: 0x7aa7ff, phone: 0xff7a9c, mug: 0xff6a4d };
-  const HOV_CSS = { gallery: '#42e8d4', radio: '#ffb25c', lumie: '#b9f27c', tarot: '#b48cff', server: '#7aa7ff', phone: '#ff7a9c', mug: '#ff6a4d' };
+  const HOV_COLORS = { gallery: 0x42e8d4, radio: 0xffb25c, lumie: 0xb9f27c, tarot: 0xb48cff, server: 0x7aa7ff, phone: 0xff7a9c, mug: 0xff6a4d, lamp: 0xff4f62 };
+  const HOV_CSS = { gallery: '#42e8d4', radio: '#ffb25c', lumie: '#b9f27c', tarot: '#b48cff', server: '#7aa7ff', phone: '#ff7a9c', mug: '#ff6a4d', lamp: '#ff4f62' };
   let hoverGlowId = null, tapGlowUntil = 0;
 
-  /* ---- real-time silhouette edge + inner glow shader for cut-out layers (lumie, radio, mug) ---- */
+  /* ---- real-time silhouette edge + inner glow shader for cut-out layers (lumie, radio, mug, lamp) ---- */
   function glowLayerMat(t, w, h, hex){
     return new THREE.ShaderMaterial({
       uniforms: {
@@ -1059,7 +1059,7 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
   /* cropped cut-outs: each plane is only as big as its picture and sits at CFG.rect (x, y on the canvas) */
   [['plant', tPlant, 1.2], ['keyboard', tKey, 1.4], ['radio', tRad, 1.6], ['lumie', tLumie, 3], ['mug', tMug, 4], ['lamp', tLamp, 5]].forEach(([n, t, o]) => {
     const r = CFG.rect[n];
-    const isInteractive = n === 'radio' || n === 'lumie' || n === 'mug';
+    const isInteractive = n === 'radio' || n === 'lumie' || n === 'mug' || n === 'lamp';
     const lm = isInteractive ? glowLayerMat(t, r[2], r[3], HOV_COLORS[n] || 0xffd98a) : mat(t);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(r[2], r[3]), lm); m.renderOrder = o;
     const cx = r[0] + r[2] / 2 - IMG_W / 2, cy = -(r[1] + r[3] / 2 - IMG_H / 2); m.position.set(cx, cy, 0); world.add(m);
@@ -1242,10 +1242,6 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
         say(pickLine(['*buzz* Welcome to the desk!', 'Lumie is here. Don\'t worry.', 'Ask me anything about ZiJun *(｡· v ·｡)*']), 2800, true);
       }
     }
-    if(id === 'lamp'){
-      seasonSwitch();
-      return;
-    }
     if(id){
       if(window.RoomHUD) window.RoomHUD.setTag(id, e.clientX, e.clientY, false);
       else {
@@ -1294,6 +1290,10 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
     downAt = null; wasPanning = false;
     if(panned) return;
     const p = toImage(e.clientX, e.clientY), id = hitTest(p[0], p[1], e.pointerType === 'touch');
+    if(id === 'lamp'){
+      seasonSwitch();
+      return;
+    }
     if(id){
       if(id === window.UI.current) window.UI.close();
       else window.UI.open(id);
