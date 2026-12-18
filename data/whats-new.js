@@ -3,6 +3,15 @@
    Tags: new, visual, upgrade, fix. "image" is optional (a screenshot in version/). */
 window.WHATS_NEW = [
   {
+    version: '2.4', title: 'Season update', date: 'Dec 18, 2026', image: 'version/v2.4.webp',
+    summary: 'A little Christmas glow joins the room.',
+    items: [
+      ['new', 'Tap the lamp to switch between the classic room and Christmas room'],
+      ['visual', 'A snowy desk, tree lights, and holiday details join the room'],
+      ['new', 'A short festive sound plays during the change']
+    ]
+  },
+  {
     version: '2.3', title: 'Tarot 3D environment', date: 'Dec 4, 2026',
     summary: 'Tarot opens on a candlelit 3D table.',
     items: [

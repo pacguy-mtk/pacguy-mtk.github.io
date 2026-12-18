@@ -80,7 +80,7 @@ The top-left brand is only the **ZJ logo** (no "ZiJun Room" or "Design / AI / To
 - Zooming above about 2x is soft (layers are 2688 px wide). A 4224 x 2336 master of the artwork exists if a sharper version is wanted (cut-outs and depth would need redoing).
 - Objects are rigid pictures. A flat image has no hidden sides, so the radio and monitor cannot show their sides turning. For real solidity, see the Blender note below.
 - Effect and hotspot coordinates were read off the image by eye and simple detection. Nudge them in `CFG` if something sits slightly off.
-- The lamp is not clickable.
+- The lamp is clickable and switches between the classic room and the Xmas room. The switch persists in `localStorage` and uses the blue season loader before reloading the selected layer set.
 
 ## Blender note (also in README.md)
 To reach the best visual quality with three.js (real 3D objects, correct lighting, soft shadows, reflections, solid-looking radio and monitor), the scene needs to be modelled and lit

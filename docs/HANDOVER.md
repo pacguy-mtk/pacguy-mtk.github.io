@@ -1,5 +1,13 @@
 # Handover
 
+Updated 2026-12-18. Current work: Season update v2.4 on branch `codex/season-update` (not pushed).
+
+## Season update
+- Added the Xmas room layer set under `room-layers/xmas/`, with source WebP copies kept in `C:\Users\junio\Downloads\github-xmas-theme` beside the original files. Rebuilt the lamp from the owner's updated aligned layer.
+- Added a lamp click/tap season switch between classic and Xmas scenes, a blue wipe/loading screen, and a synthesized festive chime/whoosh.
+- Added the v2.4 What's New entry, short visitor copy, footer version cards, and `version/v2.3.webp` / `version/v2.4.webp` previews. The loading screen now uses the supplied cap character image, constrained to fit above the bar.
+- Not done: browser verification and final commit. Do not push until the local room and classic-page checks pass.
+
 Updated 2026-12-15. Current work: v2.3.2 smoother play and minor animations.
 
 ## Update v2.3.2 (2026-12-15)
