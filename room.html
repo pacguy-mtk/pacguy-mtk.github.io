@@ -5,6 +5,7 @@
 (function(){
   var q = new URLSearchParams(location.search), m = q.get('mode'), KEY = 'zj_mode';
   try { if (m === 'room' || m === 'classic') localStorage.setItem(KEY, m); } catch (e) {}
+  try { if (localStorage.getItem('zj_season_transition') === '1') { document.documentElement.classList.add('season-loading'); localStorage.removeItem('zj_season_transition'); } } catch (e) {}
 })();
 </script>
 <meta charset="utf-8">
@@ -53,7 +54,11 @@
 <canvas id="scene" tabindex="0" aria-label="Interactive desk scene. Use the buttons at the bottom to open each section."></canvas>
 <div class="vignette"></div><div class="aura-tint" aria-hidden="true"></div><div class="grain"></div>
 
-<div id="loader"><div class="ld-ring"></div><p>Warming up the room…</p></div>
+<div id="loader">
+  <div class="ld-ring"></div>
+  <div class="season-loader" aria-hidden="true"><img class="season-cap-loading" src="room-layers/xmas/cap_loading.webp" alt=""><div class="season-bar"><i></i></div><strong>LOADING</strong></div>
+  <p>Warming up the room…</p>
+</div>
 <div id="fatal" hidden><div class="box">
   <h2>The 3D room could not start</h2>
   <p id="fatalMsg">Your browser blocked WebGL or the 3D library could not load.</p>
@@ -874,13 +879,30 @@ import * as THREE from 'three';
    Everything is tunable in CFG. Open room.html?px=90 to change parallax strength.
    ========================================================================== */
 const $ = s => document.querySelector(s);
-const IMG_W = 2688, IMG_H = 1512, BASE = 'room-layers/';
+const IMG_W = 2688, IMG_H = 1512;
 const q = new URLSearchParams(location.search);
+const SEASON_KEY = 'zj_season_mode';
+const SEASON = (() => { try { return localStorage.getItem(SEASON_KEY) === 'xmas' ? 'xmas' : 'classic'; } catch (e) { return 'classic'; } })();
+const SEASON_DATA = {
+  classic: {
+    base: 'room-layers/',
+    rect: { keyboard: [766, 986, 743, 254], radio: [0, 859, 514, 371], lumie: [1159, 537, 392, 413], lamp: [2037, 103, 627, 977], plant: [38, 0, 488, 703], mug: [1596, 848, 206, 190] },
+    shadowRect: { keyboard: [682, 954, 848, 356], radio: [0, 950, 552, 372], lumie: [996, 854, 542, 180], lamp: [2214, 988, 440, 156], mug: [1450, 944, 370, 168] },
+    mugHot: [1598, 850, 1800, 1036], mugCenter: [1700, 945], lampCenter: [2320, 520], lampGlow: [2160, 368], lampPool: [2150, 985], steamAt: [1690, 858]
+  },
+  xmas: {
+    base: 'room-layers/xmas/',
+    rect: { keyboard: [766, 986, 744, 255], radio: [0, 860, 514, 381], lumie: [1159, 538, 392, 412], lamp: [2038, 104, 626, 987], plant: [38, 0, 488, 703], mug: [1525, 801, 281, 258] },
+    shadowRect: { keyboard: [682, 954, 848, 358], radio: [0, 920, 552, 412], lumie: [998, 854, 540, 180], lamp: [2206, 1000, 446, 156], mug: [1440, 966, 400, 168] },
+    mugHot: [1525, 801, 1806, 1059], mugCenter: [1665, 880], lampCenter: [2100, 340], lampGlow: [2080, 300], lampPool: [2110, 1070], steamAt: [1660, 815]
+  }
+};
+const THEME = SEASON_DATA[SEASON], BASE = THEME.base;
 const CFG = {
   parallax: +(q.get('px') || 60),      /* shift in image px at full mouse movement for a depth difference of 1.0 */
   focusDepth: .275,                    /* depth that stays still (Lumie's plane) */
   depth: { lumie: .275, mug: .33, lamp: .40, radio: .564, keyboard: .50, plant: .24 },
-  rect: { keyboard: [766, 986, 743, 254], radio: [0, 859, 514, 371], lumie: [1159, 537, 392, 413], lamp: [2037, 103, 627, 977], plant: [38, 0, 488, 703], mug: [1596, 848, 206, 190] },   /* [x, y, w, h] of each cropped cut-out on the canvas (printed by tools/build_room_layers.py) */
+  rect: THEME.rect,   /* [x, y, w, h] of each cropped cut-out on the canvas */
   views: {                             /* camera targets: centre x, y (image px) and zoom */
     home:    { x: 1344, y: 756, z: 1 },
     gallery: { x: 874,  y: 600, z: 1.5 },
@@ -896,16 +918,17 @@ const CFG = {
     radio:   { label: 'Radio',   alpha: 'radio', rect: [10, 860, 505, 1225], c: [255, 1045] },
     server:  { label: 'Systems', rect: [465, 990, 775, 1120], c: [620, 1056] },
     lumie:   { label: 'Lumie',   alpha: 'lumie', ell: [1355, 740, 170, 210], c: [1355, 790] },
-    mug:     { label: 'Ko-fi',   alpha: 'mug', rect: [1598, 850, 1800, 1036], c: [1700, 945] },
+    mug:     { label: 'Ko-fi',   alpha: 'mug', rect: THEME.mugHot, c: THEME.mugCenter },
+    lamp:    { label: 'Season',  alpha: 'lamp', rect: THEME.rect.lamp, c: THEME.lampCenter },
     phone:   { label: 'Contact', rect: [1860, 935, 2075, 1045], c: [1970, 990] },
     tarot:   { label: 'Tarot',   poly: [[1706, 1048], [2612, 1128], [2629, 1456], [1458, 1302]], c: [2080, 1238] }
   },
   panes: [[1475, 10, 1880, 620], [2010, 10, 2480, 625]],   /* window glass areas for rain */
   bokeh: [[1706, 341], [1508, 411], [2179, 369], [2330, 369], [2411, 272], [2036, 551]],
   leds: [[601, 1091, 0x55ff88], [625, 1086, 0x55ff88], [706, 1066, 0xffb347], [731, 1060, 0xffb347]],
-  shadowRect: { keyboard: [682, 954, 848, 356], radio: [0, 950, 552, 372], lumie: [996, 854, 542, 180], lamp: [2214, 988, 440, 156], mug: [1450, 944, 370, 168] },   /* soft shadows on the desk, one per cut-out (same [x, y, w, h] idea as rect) */
+  shadowRect: THEME.shadowRect,   /* soft shadows on the desk, one per cut-out */
   shadow: +(q.get('sh') || 1),         /* shadow strength 0..1 (also ?sh=0 to turn them off) */
-  lampGlow: [2160, 368], lampPool: [2150, 985], radioDial: [416, 988], steamAt: [1690, 858], bubbleAt: [1355, 520],
+  lampGlow: THEME.lampGlow, lampPool: THEME.lampPool, radioDial: [416, 988], steamAt: THEME.steamAt, bubbleAt: [1355, 520],
   lumieFoot: [1355, 940], lumieBtn: [1475, 600]
 };
 const BULBS = [[12,662],[47,212],[89,757],[98,332],[106,488],[125,144],[257,137],[430,164],[504,112],[606,124],[668,122],[688,73],[694,157],[775,162],[819,191],[925,174],[984,196],[987,155],[1026,194],[1141,194],[1160,268],[1276,526],[1391,502],[1448,627],[1562,635],[1583,681]];
@@ -932,6 +955,18 @@ function loadTex(file){
     t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; res(t);
   }, undefined, () => rej(new Error('Could not load ' + file))));
 }
+function seasonSwitch(next){
+  const target = next || (SEASON === 'xmas' ? 'classic' : 'xmas');
+  if(target !== 'classic' && target !== 'xmas') return;
+  try { localStorage.setItem(SEASON_KEY, target); localStorage.setItem('zj_season_transition', '1'); } catch(e) {}
+  window.RoomHUD && window.RoomHUD.sfx('season');
+  document.documentElement.classList.add('season-loading');
+  const loader = $('#loader'), copy = loader && loader.querySelector('p');
+  if(loader) loader.classList.remove('done');
+  if(copy) copy.textContent = target === 'xmas' ? 'A little Christmas glow is coming…' : 'Returning to the classic room…';
+  setTimeout(() => location.reload(), 900);
+}
+window.seasonSwitch = seasonSwitch;
 function glowTex(inner){
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(inner || .25, 'rgba(255,255,255,.38)'); r.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1061,13 +1096,13 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
 
   /* ---- hit testing ---- */
   const alphaData = {};      /* each cut-out's alpha at 1/4 size, in the layer's own (cropped) pixels */
-  ['lumie', 'mug', 'radio'].forEach(n => { try{
+  ['lumie', 'mug', 'radio', 'lamp'].forEach(n => { try{
     const r = layers[n].r, cw = Math.ceil(r[2] / 4), ch = Math.ceil(r[3] / 4), c = document.createElement('canvas'); c.width = cw; c.height = ch;
     const g = c.getContext('2d'); g.drawImage(layers[n].tex.image, 0, 0, cw, ch); alphaData[n] = { d: g.getImageData(0, 0, cw, ch).data, cw };
   }catch(e){} });
   const polyHit = (p, x, y) => { let r = false; for(let i = 0, j = p.length - 1; i < p.length; j = i++){ if(((p[i][1] > y) !== (p[j][1] > y)) && (x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0])) r = !r; } return r; };
   function hitTest(ix, iy, forTouch){
-    const order = ['lumie', 'mug', 'phone', 'server', 'radio', 'gallery', 'tarot'];
+    const order = ['lamp', 'lumie', 'mug', 'phone', 'server', 'radio', 'gallery', 'tarot'];
     for(const id of order){
       const h = CFG.hot[id], L = h.alpha && layers[h.alpha], x = ix - (L ? L.sx || 0 : 0), y = iy - (L ? L.sy || 0 : 0), A = h.alpha && alphaData[h.alpha];
       if(A){                                   /* pixel-accurate: the cut-out's own alpha */
@@ -1206,6 +1241,10 @@ function start([tMid, tDep, tLumie, tMug, tLamp, tRad, tKey, tPlant, ...tShadow]
       if(id === 'lumie' && !window.UI.current && view === 'home'){
         say(pickLine(['*buzz* Welcome to the desk!', 'Lumie is here. Don\'t worry.', 'Ask me anything about ZiJun *(｡· v ·｡)*']), 2800, true);
       }
+    }
+    if(id === 'lamp'){
+      seasonSwitch();
+      return;
     }
     if(id){
       if(window.RoomHUD) window.RoomHUD.setTag(id, e.clientX, e.clientY, false);

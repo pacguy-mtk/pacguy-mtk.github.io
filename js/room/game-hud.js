@@ -11,7 +11,8 @@
     tarot:   { code: '04', name: 'TAROT',   sub: '3D Oracle',     color: '#b48cff' },
     server:  { code: '05', name: 'SYSTEMS', sub: 'Dev Rack',      color: '#7aa7ff' },
     phone:   { code: '06', name: 'CONTACT', sub: 'Signal Online', color: '#ff7a9c' },
-    mug:     { code: '07', name: 'KO-FI',   sub: 'Warm Mug',      color: '#ff6a4d' }
+    mug:     { code: '07', name: 'KO-FI',   sub: 'Warm Mug',      color: '#ff6a4d' },
+    lamp:    { code: '08', name: 'SEASON',  sub: 'Tap to switch',  color: '#ff4f62' }
   };
 
   /* ---------- Diegetic RPG inspect tag (#label) ---------- */
@@ -123,6 +124,19 @@
         gain.gain.setValueAtTime(0.05, now);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
         osc.start(now); osc.stop(now + 0.15);
+      } else if (kind === 'season') {
+        /* A tiny sleigh-like rise: chimes plus a soft filtered whoosh. */
+        var notes = [523.25, 659.25, 783.99];
+        notes.forEach(function (hz, i) {
+          var ch = audioCtx.createOscillator(), cg = audioCtx.createGain();
+          ch.type = 'sine'; ch.frequency.setValueAtTime(hz, now + i * .08);
+          cg.gain.setValueAtTime(.0001, now + i * .08); cg.gain.exponentialRampToValueAtTime(.045, now + i * .08 + .015); cg.gain.exponentialRampToValueAtTime(.0001, now + i * .08 + .28);
+          ch.connect(cg); cg.connect(audioCtx.destination); ch.start(now + i * .08); ch.stop(now + i * .08 + .3);
+        });
+        var whoosh = audioCtx.createOscillator(), wg = audioCtx.createGain();
+        whoosh.type = 'sawtooth'; whoosh.frequency.setValueAtTime(180, now); whoosh.frequency.exponentialRampToValueAtTime(720, now + .72);
+        wg.gain.setValueAtTime(.0001, now); wg.gain.exponentialRampToValueAtTime(.018, now + .08); wg.gain.exponentialRampToValueAtTime(.0001, now + .75);
+        whoosh.connect(wg); wg.connect(audioCtx.destination); whoosh.start(now); whoosh.stop(now + .78);
       }
     } catch (e) {}
   }
